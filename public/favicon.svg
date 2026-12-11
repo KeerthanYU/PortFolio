@@ -1,17 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#030303"/>
-  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="url(#borderGrad)" stroke-opacity="0.45" stroke-width="1.5"/>
-  <path d="M18 18V46M18 32L32 18M24 26L34 46" stroke="#F8FAFC" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M38 18L44 30L50 18M44 30V46" stroke="url(#accentGrad)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="44" cy="46" r="2.2" fill="#06B6D4"/>
-  <defs>
-    <linearGradient id="borderGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#06B6D4"/>
-      <stop offset="1" stop-color="#8B5CF6"/>
-    </linearGradient>
-    <linearGradient id="accentGrad" x1="38" y1="18" x2="50" y2="46" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#06B6D4"/>
-      <stop offset="1" stop-color="#8B5CF6"/>
-    </linearGradient>
-  </defs>
+  <rect width="64" height="64" rx="8" fill="#080808"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="6.5" stroke="#C5A46D" stroke-opacity="0.45" stroke-width="1.2"/>
+  <path d="M18 18V46M18 32L31 18M23.5 26L32.5 46" stroke="#F5F1E8" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M38 18L44 30L50 18M44 30V46" stroke="#C5A46D" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/>
 </svg>

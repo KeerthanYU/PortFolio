@@ -1,6 +1,6 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowDown, ArrowUpRight, Download } from 'lucide-react';
+import React, { Suspense, lazy } from 'react';
+import { motion } from 'framer-motion';
+import { ArrowDown, ArrowRight, Download } from 'lucide-react';
 import { profileData } from '@/data/profile';
 import { MagneticButton } from '@/components/ui/Button';
 import { SocialLinks } from '@/components/ui/SocialLinks';
@@ -23,36 +23,12 @@ export const Hero: React.FC<HeroProps> = ({
   onExploreProjects,
   onOpenResume,
 }) => {
-  const [roleIndex, setRoleIndex] = useState(0);
-
-  useEffect(() => {
-    if (capabilities.prefersReducedMotion) return;
-    const interval = window.setInterval(() => {
-      setRoleIndex((prev) => (prev + 1) % profileData.roles.length);
-    }, 3200);
-    return () => window.clearInterval(interval);
-  }, [capabilities.prefersReducedMotion]);
-
   return (
     <section
       id="home"
-      className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden bg-[#030303] pt-24 pb-10 sm:pt-28 sm:pb-12"
+      className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden bg-[#080808] pt-24 pb-10 sm:pt-28 sm:pb-12"
     >
-      {/* Atmospheric soft volumetric edge glow matching the studio dark reference composition */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-28 -left-24 h-[460px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(6,182,212,0.16),rgba(37,99,235,0.06)_52%,transparent_72%)] blur-3xl animate-ambient-slow"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-20 right-[8%] h-[420px] w-[480px] rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.15),rgba(6,182,212,0.08)_48%,transparent_74%)] blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-editorial-grid opacity-[0.42]"
-      />
-
-      {/* Interactive 3D Centerpiece Canvas */}
+      {/* Subtle Architectural 3D Black & Champagne-Gold Sculpture */}
       <Suspense fallback={null}>
         <HeroScene
           isMobile={capabilities.isMobile}
@@ -62,136 +38,121 @@ export const Hero: React.FC<HeroProps> = ({
         />
       </Suspense>
 
-      {/* Main Editorial Asymmetrical Composition */}
-      <div className="relative z-10 mx-auto my-auto w-full max-w-[1360px] px-5 sm:px-8 lg:px-12">
-        {/* Eyebrow identity telemetry */}
+      {/* Main Swiss Editorial Container */}
+      <div className="relative z-10 mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
+        {/* Top Metadata Ledger */}
         <motion.div
-          initial={{ opacity: 0, y: 14 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mb-5 flex flex-wrap items-center gap-2.5 sm:mb-7"
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col justify-between gap-2 border-b border-[rgba(245,241,232,0.12)] pb-4 sm:flex-row sm:items-center"
         >
-          <span className="h-px w-6 bg-cyan-400/80" />
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-slate-300 sm:text-[11px]">
-            {profileData.institution} • Samsung Innovation Campus ’26
-          </p>
-        </motion.div>
-
-        {/* Reference-Inspired Staggered Editorial Headline */}
-        <h1 className="font-display font-medium uppercase tracking-[-0.04em] text-[#F8FAFC]">
-          <motion.span
-            initial={{ opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.72, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="block text-[clamp(2.3rem,6.3vw,5.4rem)] leading-[0.94]"
-          >
-            {profileData.headlineLines[0]}
-          </motion.span>
-
-          <motion.span
-            initial={{ opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.72, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-1 block text-[clamp(2.3rem,6.3vw,5.4rem)] leading-[0.94] lg:ml-[46%]"
-          >
-            {profileData.headlineLines[1]}
-          </motion.span>
-
-          <motion.span
-            initial={{ opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.72, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-1 block text-[clamp(2.3rem,6.3vw,5.4rem)] leading-[0.94] lg:ml-[46%]"
-          >
-            <span className="text-gradient-accent">{profileData.headlineLines[2]}</span>
-          </motion.span>
-        </h1>
-
-        {/* Right-Column Editorial Copy, Role Switcher, Pill CTAs & Social Row */}
-        <motion.div
-          initial={{ opacity: 0, y: 22 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.75, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-8 max-w-[490px] lg:mt-10 lg:ml-[46%]"
-        >
-          {/* Animated Role Switcher */}
-          <div className="mb-3.5 flex h-7 items-center gap-2 font-mono text-xs text-cyan-300 sm:text-[13px]">
-            <span className="text-violet-400">&gt;</span>
-            <div className="relative overflow-hidden">
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={profileData.roles[roleIndex]}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.28 }}
-                  className="inline-block tracking-wide"
-                >
-                  {profileData.roles[roleIndex]}
-                </motion.span>
-              </AnimatePresence>
-            </div>
+          <div className="flex items-center gap-3">
+            <span className="h-px w-6 bg-[#C5A46D]" />
+            <span className="font-mono text-xs text-[#C5A46D]">{profileData.name}</span>
           </div>
-
-          <p className="text-sm leading-relaxed text-[#CBD5E1]/90 sm:text-[15px]">
-            {profileData.heroIntro}
-          </p>
-
-          {/* Compact identity strip */}
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[11px] text-slate-400">
-            <span>CGPA {profileData.cgpa}</span>
-            <span aria-hidden="true" className="text-slate-600">
-              •
-            </span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-[#77736C]">
             <span>{profileData.currentRole}</span>
+            <span aria-hidden="true">/</span>
+            <span>{profileData.institution}</span>
           </div>
-
-          {/* Primary & Secondary Magnetic Pill CTAs */}
-          <div className="mt-7 flex flex-wrap items-center gap-3.5">
-            <MagneticButton variant="primary" onClick={onExploreProjects}>
-              <span>Explore My Work</span>
-              <ArrowUpRight
-                size={16}
-                className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              />
-            </MagneticButton>
-
-            <MagneticButton variant="secondary" onClick={onOpenResume}>
-              <Download size={15} />
-              <span>Download Resume</span>
-            </MagneticButton>
-          </div>
-
-          <SocialLinks compact className="mt-6" />
         </motion.div>
+
+        {/* Primary Editorial Composition */}
+        <div className="my-auto grid grid-cols-1 gap-10 py-14 sm:py-20 lg:grid-cols-12 lg:items-end lg:py-24">
+          <div className="lg:col-span-8">
+            <motion.p
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.08 }}
+              className="mb-5 font-mono text-xs tracking-[0.06em] text-[#B8B3AA]"
+            >
+              {profileData.designation}
+            </motion.p>
+
+            <motion.h1
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+              className="font-display text-[clamp(2.5rem,5.8vw,4.95rem)] font-medium leading-[1.03] tracking-[-0.03em] text-[#F5F1E8]"
+            >
+              Building{' '}
+              <span className="font-serif italic font-normal text-[#C5A46D]">
+                Intelligent
+              </span>{' '}
+              Systems.
+              <span className="mt-1.5 block">
+                Engineering{' '}
+                <span className="font-serif italic font-normal text-[#F5F1E8]">
+                  Better
+                </span>{' '}
+                Solutions.
+              </span>
+            </motion.h1>
+
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.24 }}
+              className="mt-8 max-w-xl border-l border-[#C5A46D]/60 pl-5"
+            >
+              <p className="text-base leading-relaxed text-[#B8B3AA] sm:text-[17px]">
+                {profileData.heroIntro}
+              </p>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.32 }}
+              className="mt-9 flex flex-wrap items-center gap-4"
+            >
+              <MagneticButton variant="primary" onClick={onExploreProjects}>
+                <span>Explore Projects</span>
+                <ArrowRight
+                  size={15}
+                  className="transition-transform duration-300 group-hover:translate-x-1"
+                />
+              </MagneticButton>
+
+              <MagneticButton variant="secondary" onClick={onOpenResume}>
+                <Download size={14} />
+                <span>Download Resume</span>
+              </MagneticButton>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.42 }}
+              className="mt-9"
+            >
+              <SocialLinks />
+            </motion.div>
+          </div>
+        </div>
       </div>
 
-      {/* Bottom Scroll Cue */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.65, duration: 0.7 }}
-        className="relative z-10 mx-auto mt-8 flex w-full max-w-[1360px] items-center justify-between px-5 sm:px-8 lg:px-12"
-      >
-        <a
-          href="#about"
-          onClick={(e) => {
-            e.preventDefault();
-            const target = document.getElementById('about');
-            target?.scrollIntoView({ behavior: 'smooth' });
-          }}
-          className="group inline-flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.22em] text-slate-400 transition-colors hover:text-cyan-300"
-        >
-          <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-[#080B14]/80 transition-colors group-hover:border-cyan-400/50">
-            <ArrowDown size={13} className="animate-bounce" />
-          </span>
-          <span>Scroll to explore</span>
-        </a>
+      {/* Minimal Bottom Scroll Bar */}
+      <div className="relative z-10 mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
+        <div className="flex items-center justify-between border-t border-[rgba(245,241,232,0.12)] pt-5">
+          <a
+            href="#about"
+            onClick={(e) => {
+              e.preventDefault();
+              document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+            className="editorial-link-underline text-xs text-[#B8B3AA] transition-colors hover:text-[#F5F1E8]"
+          >
+            <ArrowDown size={13} className="text-[#C5A46D]" />
+            <span>Scroll to selected profile &amp; work</span>
+          </a>
 
-        <span className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500 sm:inline">
-          {profileData.location}
-        </span>
-      </motion.div>
+          <span className="font-mono text-[11px] text-[#77736C]">
+            CGPA {profileData.cgpa} · {profileData.location}
+          </span>
+        </div>
+      </div>
     </section>
   );
 };

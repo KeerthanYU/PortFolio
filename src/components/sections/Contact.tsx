@@ -1,8 +1,6 @@
 import React, { Suspense, lazy, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Copy, Mail, MapPin, Send } from 'lucide-react';
-import { FaGithub, FaLinkedinIn } from 'react-icons/fa';
-import { SiLeetcode } from 'react-icons/si';
+import { ArrowUpRight, Check, Copy, Send } from 'lucide-react';
 import { profileData } from '@/data/profile';
 import { isContactIntegrationConfigured } from '@/config/env';
 import {
@@ -53,7 +51,7 @@ export const Contact: React.FC<ContactProps> = ({ capabilities }) => {
       setCopiedEmail(true);
       window.setTimeout(() => setCopiedEmail(false), 2200);
     } catch {
-      // Fallback ignored if clipboard blocked
+      // Clipboard API unavailable
     }
   };
 
@@ -100,25 +98,90 @@ export const Contact: React.FC<ContactProps> = ({ capabilities }) => {
   };
 
   return (
-    <SectionWrapper id="contact" className="pb-28">
+    <SectionWrapper id="contact" surface="secondary" className="pb-24 sm:pb-28">
       <SectionHeading
         index="07"
-        eyebrow="Initiate Collaboration"
-        title="Have an Interesting Idea? Let's Build Something."
-        accentWord="Build Something"
-        description="I'm always interested in connecting with developers, collaborating on meaningful projects, exploring internship opportunities, and discussing technology."
+        eyebrow="Contact"
+        title="Let's Build Something Meaningful."
+        accentWord="Meaningful"
+        description="Open to software engineering internships, AI/ML collaborations, and thoughtful engineering conversations."
       />
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
-        {/* Left: Direct Channels + Interactive 3D Globe Visual */}
+      <div className="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:items-start lg:gap-16">
+        {/* Left: Direct Channels & Subtle Matte Black-Gold 3D Element */}
         <motion.div
-          initial={{ opacity: 0, y: 22 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.6 }}
-          className="flex flex-col justify-between gap-6 lg:col-span-5"
+          transition={{ duration: 0.55 }}
+          className="flex flex-col justify-between gap-8 lg:col-span-5"
         >
-          <div className="panel-surface relative h-64 overflow-hidden rounded-3xl sm:h-72">
+          <div>
+            <p className="text-sm leading-relaxed text-[#B8B3AA] sm:text-base">
+              Whether you are hiring for engineering internships, building an applied AI system, or want to collaborate on software architecture, feel free to reach out directly.
+            </p>
+
+            {/* Hairline Direct Contact Directory */}
+            <dl className="mt-8 divide-y divide-[rgba(245,241,232,0.12)] border-y border-[rgba(245,241,232,0.12)]">
+              <div className="flex items-center justify-between gap-3 py-4">
+                <div>
+                  <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#77736C]">
+                    Email
+                  </dt>
+                  <dd className="mt-1">
+                    <a
+                      href={`mailto:${profileData.email}`}
+                      className="text-sm font-medium text-[#F5F1E8] transition-colors hover:text-[#C5A46D]"
+                    >
+                      {profileData.email}
+                    </a>
+                  </dd>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleCopyEmail()}
+                  aria-label="Copy email address"
+                  className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#B8B3AA] transition-colors hover:text-[#C5A46D]"
+                >
+                  {copiedEmail ? (
+                    <>
+                      <Check size={12} className="text-[#C5A46D]" /> Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={12} /> Copy
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {profileData.socialLinks
+                .filter((item) => item.id !== 'email')
+                .map((item) => (
+                  <div key={item.id} className="flex items-center justify-between gap-3 py-4">
+                    <div>
+                      <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#77736C]">
+                        {item.label}
+                      </dt>
+                      <dd className="mt-1 text-sm text-[#B8B3AA]">{item.handle}</dd>
+                    </div>
+                    <a
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${item.label}`}
+                      className="editorial-link-underline text-xs font-medium text-[#C5A46D]"
+                    >
+                      <span>Visit</span>
+                      <ArrowUpRight size={13} />
+                    </a>
+                  </div>
+                ))}
+            </dl>
+          </div>
+
+          <div className="h-52 w-full sm:h-60">
             <Suspense fallback={null}>
               <ContactScene
                 isMobile={capabilities.isMobile}
@@ -126,227 +189,153 @@ export const Contact: React.FC<ContactProps> = ({ capabilities }) => {
                 supportsWebGL={capabilities.supportsWebGL}
               />
             </Suspense>
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-white/[0.06] bg-[#030303]/75 px-5 py-3 backdrop-blur-md">
-              <span className="flex items-center gap-2 font-mono text-[11px] text-slate-300">
-                <MapPin size={13} className="text-cyan-400" />
-                {profileData.location}
-              </span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-300">
-                IST (UTC+5:30)
-              </span>
-            </div>
-          </div>
-
-          <div className="panel-surface space-y-4 rounded-3xl p-6">
-            <div className="flex items-center justify-between gap-2">
-              <a
-                href={`mailto:${profileData.email}`}
-                className="group inline-flex items-center gap-2.5 text-sm font-medium text-[#F8FAFC] transition hover:text-cyan-300"
-              >
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-cyan-400">
-                  <Mail size={16} />
-                </span>
-                <span>{profileData.email}</span>
-              </a>
-
-              <button
-                type="button"
-                onClick={() => void handleCopyEmail()}
-                aria-label="Copy email address"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[11px] text-slate-300 transition hover:border-cyan-400/40 hover:text-white"
-              >
-                {copiedEmail ? (
-                  <>
-                    <Check size={12} className="text-emerald-400" /> Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy size={12} /> Copy
-                  </>
-                )}
-              </button>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2.5 border-t border-white/[0.08] pt-4">
-              <a
-                href="https://github.com/KeerthanYU"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex flex-col items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#030303]/70 py-3 text-xs text-slate-300 transition hover:border-cyan-400/40 hover:text-white"
-              >
-                <FaGithub size={16} />
-                <span>GitHub</span>
-              </a>
-              <a
-                href="https://www.linkedin.com/in/keerthanyu"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex flex-col items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#030303]/70 py-3 text-xs text-slate-300 transition hover:border-cyan-400/40 hover:text-white"
-              >
-                <FaLinkedinIn size={16} />
-                <span>LinkedIn</span>
-              </a>
-              <a
-                href="https://leetcode.com/u/Keerthan_Y_U/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex flex-col items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#030303]/70 py-3 text-xs text-slate-300 transition hover:border-cyan-400/40 hover:text-white"
-              >
-                <SiLeetcode size={16} />
-                <span>LeetCode</span>
-              </a>
-            </div>
           </div>
         </motion.div>
 
-        {/* Right: Validated Contact Form */}
+        {/* Right: Minimalist Fine-Bottom-Border Editorial Form */}
         <motion.div
-          initial={{ opacity: 0, y: 22 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.6, delay: 0.08 }}
+          transition={{ duration: 0.55, delay: 0.08 }}
           className="lg:col-span-7"
         >
-          <form
-            onSubmit={handleSubmit}
-            noValidate
-            className="panel-surface flex h-full flex-col justify-between rounded-3xl p-6 sm:p-8"
-          >
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-4">
-                <h3 className="font-display text-lg font-semibold text-[#F8FAFC]">
-                  Send a Direct Message
-                </h3>
-                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">
-                  {integrationReady ? 'Provider Configured' : 'Env Setup Optional • Mailto Ready'}
-                </span>
-              </div>
+          <form onSubmit={handleSubmit} noValidate className="space-y-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[rgba(245,241,232,0.12)] pb-4">
+              <h3 className="font-display text-xl font-medium text-[#F5F1E8]">
+                Send a Message
+              </h3>
+              <span className="font-mono text-[11px] text-[#77736C]">
+                {integrationReady
+                  ? 'Direct provider active'
+                  : 'Mailto fallback active until provider configured'}
+              </span>
+            </div>
 
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="contact-name"
-                    className="mb-1.5 block font-mono text-[11px] uppercase tracking-[0.14em] text-slate-300"
-                  >
-                    Name
-                  </label>
-                  <input
-                    id="contact-name"
-                    name="name"
-                    type="text"
-                    required
-                    value={form.name}
-                    onChange={(e) => handleChange('name', e.target.value)}
-                    placeholder="Your name"
-                    className="w-full rounded-xl border border-white/10 bg-[#030303]/85 px-4 py-3 text-sm text-[#F8FAFC] placeholder:text-slate-500 transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 focus:outline-none"
-                  />
-                  {errors.name && (
-                    <p className="mt-1.5 text-xs text-rose-400">{errors.name}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="contact-email"
-                    className="mb-1.5 block font-mono text-[11px] uppercase tracking-[0.14em] text-slate-300"
-                  >
-                    Email
-                  </label>
-                  <input
-                    id="contact-email"
-                    name="email"
-                    type="email"
-                    required
-                    value={form.email}
-                    onChange={(e) => handleChange('email', e.target.value)}
-                    placeholder="you@domain.com"
-                    className="w-full rounded-xl border border-white/10 bg-[#030303]/85 px-4 py-3 text-sm text-[#F8FAFC] placeholder:text-slate-500 transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 focus:outline-none"
-                  />
-                  {errors.email && (
-                    <p className="mt-1.5 text-xs text-rose-400">{errors.email}</p>
-                  )}
-                </div>
-              </div>
-
+            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
               <div>
                 <label
-                  htmlFor="contact-subject"
-                  className="mb-1.5 block font-mono text-[11px] uppercase tracking-[0.14em] text-slate-300"
+                  htmlFor="contact-name"
+                  className="block font-mono text-[11px] uppercase tracking-[0.14em] text-[#B8B3AA]"
                 >
-                  Subject
+                  Name
                 </label>
                 <input
-                  id="contact-subject"
-                  name="subject"
+                  id="contact-name"
+                  name="name"
                   type="text"
                   required
-                  value={form.subject}
-                  onChange={(e) => handleChange('subject', e.target.value)}
-                  placeholder="Internship opportunity, AI/ML collaboration, or project discussion"
-                  className="w-full rounded-xl border border-white/10 bg-[#030303]/85 px-4 py-3 text-sm text-[#F8FAFC] placeholder:text-slate-500 transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 focus:outline-none"
+                  value={form.name}
+                  onChange={(e) => handleChange('name', e.target.value)}
+                  placeholder="Your full name"
+                  className="mt-2 w-full border-b border-[rgba(245,241,232,0.18)] bg-transparent py-2.5 text-sm text-[#F5F1E8] placeholder:text-[#77736C] transition-colors focus:border-[#C5A46D] focus:outline-none"
                 />
-                {errors.subject && (
-                  <p className="mt-1.5 text-xs text-rose-400">{errors.subject}</p>
+                {errors.name && (
+                  <p className="mt-2 text-xs text-[#C66B38]">{errors.name}</p>
                 )}
               </div>
 
               <div>
                 <label
-                  htmlFor="contact-message"
-                  className="mb-1.5 block font-mono text-[11px] uppercase tracking-[0.14em] text-slate-300"
+                  htmlFor="contact-email"
+                  className="block font-mono text-[11px] uppercase tracking-[0.14em] text-[#B8B3AA]"
                 >
-                  Message
+                  Email
                 </label>
-                <textarea
-                  id="contact-message"
-                  name="message"
-                  rows={4}
+                <input
+                  id="contact-email"
+                  name="email"
+                  type="email"
                   required
-                  value={form.message}
-                  onChange={(e) => handleChange('message', e.target.value)}
-                  placeholder="Share context about what you're building or exploring..."
-                  className="w-full resize-none rounded-xl border border-white/10 bg-[#030303]/85 px-4 py-3 text-sm text-[#F8FAFC] placeholder:text-slate-500 transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 focus:outline-none"
+                  value={form.email}
+                  onChange={(e) => handleChange('email', e.target.value)}
+                  placeholder="name@company.com"
+                  className="mt-2 w-full border-b border-[rgba(245,241,232,0.18)] bg-transparent py-2.5 text-sm text-[#F5F1E8] placeholder:text-[#77736C] transition-colors focus:border-[#C5A46D] focus:outline-none"
                 />
-                {errors.message && (
-                  <p className="mt-1.5 text-xs text-rose-400">{errors.message}</p>
+                {errors.email && (
+                  <p className="mt-2 text-xs text-[#C66B38]">{errors.email}</p>
                 )}
               </div>
+            </div>
 
-              {status && (
-                <div
-                  role="status"
-                  className={`rounded-xl border p-4 text-xs leading-relaxed ${
-                    status.type === 'success'
-                      ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200'
-                      : status.type === 'error'
-                        ? 'border-rose-400/35 bg-rose-500/10 text-rose-200'
-                        : 'border-cyan-400/30 bg-cyan-500/10 text-cyan-100'
-                  }`}
-                >
-                  <p>{status.text}</p>
-                  {status.type === 'info' && (
-                    <a
-                      href={buildMailtoHref()}
-                      className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] text-cyan-300 underline underline-offset-4 hover:text-white"
-                    >
-                      Open prefilled draft in your Email client →
-                    </a>
-                  )}
-                </div>
+            <div>
+              <label
+                htmlFor="contact-subject"
+                className="block font-mono text-[11px] uppercase tracking-[0.14em] text-[#B8B3AA]"
+              >
+                Subject
+              </label>
+              <input
+                id="contact-subject"
+                name="subject"
+                type="text"
+                required
+                value={form.subject}
+                onChange={(e) => handleChange('subject', e.target.value)}
+                placeholder="Internship role, project collaboration, or inquiry"
+                className="mt-2 w-full border-b border-[rgba(245,241,232,0.18)] bg-transparent py-2.5 text-sm text-[#F5F1E8] placeholder:text-[#77736C] transition-colors focus:border-[#C5A46D] focus:outline-none"
+              />
+              {errors.subject && (
+                <p className="mt-2 text-xs text-[#C66B38]">{errors.subject}</p>
               )}
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div>
+              <label
+                htmlFor="contact-message"
+                className="block font-mono text-[11px] uppercase tracking-[0.14em] text-[#B8B3AA]"
+              >
+                Message
+              </label>
+              <textarea
+                id="contact-message"
+                name="message"
+                rows={4}
+                required
+                value={form.message}
+                onChange={(e) => handleChange('message', e.target.value)}
+                placeholder="Share a brief overview of what we could build together..."
+                className="mt-2 w-full resize-none border-b border-[rgba(245,241,232,0.18)] bg-transparent py-2.5 text-sm text-[#F5F1E8] placeholder:text-[#77736C] transition-colors focus:border-[#C5A46D] focus:outline-none"
+              />
+              {errors.message && (
+                <p className="mt-2 text-xs text-[#C66B38]">{errors.message}</p>
+              )}
+            </div>
+
+            {status && (
+              <div
+                role="status"
+                className={`border-l-2 bg-[#171717] p-4 text-xs leading-relaxed ${
+                  status.type === 'success'
+                    ? 'border-[#C5A46D] text-[#F5F1E8]'
+                    : status.type === 'error'
+                      ? 'border-[#C66B38] text-[#F5F1E8]'
+                      : 'border-[#C5A46D] text-[#B8B3AA]'
+                }`}
+              >
+                <p>{status.text}</p>
+                {status.type === 'info' && (
+                  <a
+                    href={buildMailtoHref()}
+                    className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] text-[#C5A46D] underline underline-offset-4 hover:text-[#F5F1E8]"
+                  >
+                    Open prefilled draft in Mail client →
+                  </a>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
               <MagneticButton type="submit" variant="primary" disabled={submitting}>
-                <Send size={15} />
+                <Send size={14} />
                 <span>{submitting ? 'Sending...' : 'Send Message'}</span>
               </MagneticButton>
 
               <a
                 href={buildMailtoHref()}
-                className="font-mono text-xs text-slate-400 transition hover:text-cyan-300"
+                className="editorial-link-underline text-xs text-[#B8B3AA] hover:text-[#F5F1E8]"
               >
-                Or compose directly via mailto
+                <span>Or write via mailto</span>
               </a>
             </div>
           </form>

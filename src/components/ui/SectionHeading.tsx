@@ -26,7 +26,7 @@ export const SectionHeading: React.FC<SectionHeadingProps> = ({
     return (
       <>
         {parts[0]}
-        <span className="text-gradient-accent">{accentWord}</span>
+        <span className="font-serif italic font-normal text-[#C5A46D]">{accentWord}</span>
         {parts.slice(1).join(accentWord)}
       </>
     );
@@ -34,25 +34,25 @@ export const SectionHeading: React.FC<SectionHeadingProps> = ({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
+      initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.25 }}
-      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       className={
         align === 'split'
-          ? 'mb-14 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end'
-          : 'mb-12 max-w-3xl'
+          ? 'mb-14 grid grid-cols-1 gap-6 border-b border-[rgba(245,241,232,0.12)] pb-8 lg:grid-cols-12 lg:items-end'
+          : 'mb-12 max-w-3xl border-b border-[rgba(245,241,232,0.12)] pb-8'
       }
     >
       <div className={align === 'split' ? 'lg:col-span-7' : ''}>
-        <div className="mb-3 flex items-center gap-3">
-          <span className="font-mono text-xs tracking-[0.2em] text-cyan-400">{index}</span>
-          <span className="h-px w-8 bg-gradient-to-r from-cyan-400/70 to-transparent" />
-          <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-slate-400">
+        <div className="mb-3.5 flex items-center gap-3">
+          <span className="font-mono text-xs text-[#C5A46D]">{index}</span>
+          <span className="h-px w-6 bg-[#C5A46D]/60" />
+          <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#77736C]">
             {eyebrow}
           </span>
         </div>
-        <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] text-[#F8FAFC] sm:text-4xl lg:text-[2.75rem] lg:leading-[1.08]">
+        <h2 className="font-display text-3xl font-medium tracking-[-0.025em] text-[#F5F1E8] sm:text-4xl lg:text-[2.65rem] lg:leading-[1.1]">
           {renderTitle()}
         </h2>
       </div>
@@ -60,8 +60,8 @@ export const SectionHeading: React.FC<SectionHeadingProps> = ({
         <p
           className={
             align === 'split'
-              ? 'text-sm leading-relaxed text-[#94A3B8] sm:text-base lg:col-span-5 lg:pl-6'
-              : 'mt-4 text-sm leading-relaxed text-[#94A3B8] sm:text-base'
+              ? 'text-sm leading-relaxed text-[#B8B3AA] sm:text-[15px] lg:col-span-5 lg:pl-8'
+              : 'mt-4 text-sm leading-relaxed text-[#B8B3AA] sm:text-[15px]'
           }
         >
           {description}

@@ -14,97 +14,105 @@ import {
 } from 'lucide-react';
 import { FaJava } from 'react-icons/fa';
 import {
+  SiApachenetbeanside,
   SiC,
   SiCplusplus,
+  SiCss3,
   SiFirebase,
   SiFlutter,
   SiGit,
+  SiGithub,
   SiHtml5,
-  SiHuggingface,
   SiJavascript,
-  SiMongodb,
-  SiNodedotjs,
   SiNumpy,
   SiPandas,
   SiPython,
   SiPytorch,
   SiReact,
   SiScikitlearn,
+  SiTensorflow,
 } from 'react-icons/si';
+import { VscVscode } from 'react-icons/vsc';
 import { skillCategories, type ProficiencyLevel, type SkillCategory } from '@/data/skills';
 import { SectionWrapper } from '@/components/layout/SectionWrapper';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 
 const renderSkillIcon = (iconKey: string) => {
-  const iconClass = 'h-5 w-5';
+  const iconClass = 'h-4 w-4 shrink-0 text-[#77736C] transition-colors duration-200 group-hover:text-[#C5A46D]';
   switch (iconKey) {
     case 'java':
-      return <FaJava className={`${iconClass} text-orange-400`} />;
+      return <FaJava className={iconClass} />;
     case 'python':
-      return <SiPython className={`${iconClass} text-sky-400`} />;
+      return <SiPython className={iconClass} />;
     case 'cpp':
-      return <SiCplusplus className={`${iconClass} text-cyan-400`} />;
+      return <SiCplusplus className={iconClass} />;
     case 'javascript':
-      return <SiJavascript className={`${iconClass} text-yellow-300`} />;
+      return <SiJavascript className={iconClass} />;
     case 'c':
-      return <SiC className={`${iconClass} text-slate-300`} />;
+      return <SiC className={iconClass} />;
     case 'html':
-      return <SiHtml5 className={`${iconClass} text-orange-400`} />;
+      return <SiHtml5 className={iconClass} />;
+    case 'css':
+      return <SiCss3 className={iconClass} />;
     case 'sql':
-    case 'dbms':
-      return <Database className={`${iconClass} text-blue-400`} />;
+      return <Database className={iconClass} />;
     case 'gemini':
-      return <Sparkles className={`${iconClass} text-cyan-300`} />;
+      return <Sparkles className={iconClass} />;
     case 'pandas':
-      return <SiPandas className={`${iconClass} text-violet-300`} />;
+      return <SiPandas className={iconClass} />;
+    case 'numpy':
+      return <SiNumpy className={iconClass} />;
     case 'sklearn':
-      return <SiScikitlearn className={`${iconClass} text-amber-300`} />;
-    case 'huggingface':
-      return <SiHuggingface className={`${iconClass} text-yellow-300`} />;
+      return <SiScikitlearn className={iconClass} />;
     case 'matplotlib':
-      return <SiNumpy className={`${iconClass} text-sky-300`} />;
+      return <LineChart className={iconClass} />;
     case 'pytorch':
-      return <SiPytorch className={`${iconClass} text-orange-400`} />;
+      return <SiPytorch className={iconClass} />;
+    case 'tensorflow':
+      return <SiTensorflow className={iconClass} />;
     case 'react':
-      return <SiReact className={`${iconClass} text-cyan-400`} />;
-    case 'nodejs':
-      return <SiNodedotjs className={`${iconClass} text-emerald-400`} />;
+      return <SiReact className={iconClass} />;
     case 'firebase':
-      return <SiFirebase className={`${iconClass} text-amber-400`} />;
-    case 'mongodb':
-      return <SiMongodb className={`${iconClass} text-emerald-400`} />;
+      return <SiFirebase className={iconClass} />;
     case 'flutter':
-      return <SiFlutter className={`${iconClass} text-sky-400`} />;
+      return <SiFlutter className={iconClass} />;
     case 'git':
-      return <SiGit className={`${iconClass} text-orange-400`} />;
-    case 'chip':
-      return <Cpu className={`${iconClass} text-cyan-300`} />;
-    case 'tools':
-      return <Wrench className={`${iconClass} text-slate-300`} />;
+      return <SiGit className={iconClass} />;
+    case 'github':
+      return <SiGithub className={iconClass} />;
+    case 'vscode':
+      return <VscVscode className={iconClass} />;
+    case 'netbeans':
+      return <SiApachenetbeanside className={iconClass} />;
     case 'dsa':
     case 'daa':
-      return <GitBranch className={`${iconClass} text-cyan-300`} />;
+      return <GitBranch className={iconClass} />;
     case 'os':
-      return <Server className={`${iconClass} text-blue-400`} />;
+      return <Server className={iconClass} />;
     case 'crypto':
-      return <Lock className={`${iconClass} text-violet-400`} />;
+      return <Lock className={iconClass} />;
     case 'stats':
-      return <LineChart className={`${iconClass} text-cyan-400`} />;
+      return <LineChart className={iconClass} />;
+    case 'network':
+      return <Network className={iconClass} />;
+    case 'chip':
+      return <Cpu className={iconClass} />;
+    case 'tools':
+      return <Wrench className={iconClass} />;
     default:
-      return <Terminal className={`${iconClass} text-slate-300`} />;
+      return <Terminal className={iconClass} />;
   }
 };
 
-const levelBadgeStyles: Record<ProficiencyLevel, string> = {
-  'Hands-On': 'border-cyan-400/30 bg-cyan-500/10 text-cyan-300',
-  Experienced: 'border-blue-400/30 bg-blue-500/10 text-blue-300',
-  'Project-Built': 'border-violet-400/30 bg-violet-500/10 text-violet-300',
-  Exploring: 'border-slate-500/35 bg-slate-500/10 text-slate-300',
+const levelLabelClass: Record<ProficiencyLevel, string> = {
+  Core: 'text-[#C5A46D]',
+  Applied: 'text-[#B8B3AA]',
+  'Project-Built': 'text-[#C66B38]',
+  Exploring: 'text-[#77736C]',
 };
 
 export const Skills: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string>('all');
-  const [hoveredSkill, setHoveredSkill] = useState<string | null>(null);
 
   const visibleCategories: SkillCategory[] =
     selectedId === 'all'
@@ -112,30 +120,30 @@ export const Skills: React.FC = () => {
       : skillCategories.filter((cat) => cat.id === selectedId);
 
   return (
-    <SectionWrapper id="skills">
+    <SectionWrapper id="skills" surface="secondary">
       <SectionHeading
         index="03"
-        eyebrow="Technical Stack & Depth"
-        title="Tools chosen for clarity, performance, and honest mastery."
-        accentWord="honest mastery"
-        description="Organized by engineering domain with transparent distinction between hands-on stacks, project-built tooling, and emerging technologies."
+        eyebrow="Technical Stack"
+        title="Disciplined breadth across languages, AI, and systems."
+        accentWord="languages, AI, and systems"
+        description="Structured into four core engineering pillars with transparent distinction between daily tools, project-applied stacks, and active exploration."
       />
 
-      {/* Filter Bar + Proficiency Legend */}
-      <div className="mb-8 flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-6 lg:flex-row lg:items-center">
-        <div role="tablist" aria-label="Skill categories" className="flex flex-wrap gap-2">
+      {/* Restrained Editorial Category Filter */}
+      <div className="mb-10 flex flex-col justify-between gap-4 border-b border-[rgba(245,241,232,0.12)] pb-5 sm:flex-row sm:items-center">
+        <div role="tablist" aria-label="Skill categories" className="flex flex-wrap gap-x-6 gap-y-2">
           <button
             type="button"
             role="tab"
             aria-selected={selectedId === 'all'}
             onClick={() => setSelectedId('all')}
-            className={`rounded-full px-4 py-1.5 text-xs font-medium transition-all duration-200 ${
+            className={`border-b pb-1 text-xs font-medium transition-colors ${
               selectedId === 'all'
-                ? 'border border-cyan-400/45 bg-cyan-500/15 text-white shadow-[0_0_20px_-6px_rgba(6,182,212,0.5)]'
-                : 'border border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white'
+                ? 'border-[#C5A46D] text-[#C5A46D]'
+                : 'border-transparent text-[#77736C] hover:text-[#F5F1E8]'
             }`}
           >
-            All Domains
+            All Categories
           </button>
           {skillCategories.map((cat) => {
             const active = selectedId === cat.id;
@@ -146,97 +154,75 @@ export const Skills: React.FC = () => {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedId(cat.id)}
-                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-all duration-200 ${
+                className={`border-b pb-1 text-xs font-medium transition-colors ${
                   active
-                    ? 'border border-cyan-400/45 bg-cyan-500/15 text-white shadow-[0_0_20px_-6px_rgba(6,182,212,0.5)]'
-                    : 'border border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white'
+                    ? 'border-[#C5A46D] text-[#C5A46D]'
+                    : 'border-transparent text-[#77736C] hover:text-[#F5F1E8]'
                 }`}
               >
-                {cat.title}
+                {cat.index} — {cat.title}
               </button>
             );
           })}
         </div>
 
-        {/* Honest Proficiency Legend */}
-        <div className="flex flex-wrap items-center gap-2 text-[11px]">
-          <span className="font-mono uppercase tracking-[0.14em] text-slate-500">Depth:</span>
-          {(['Hands-On', 'Experienced', 'Project-Built', 'Exploring'] as ProficiencyLevel[]).map(
-            (lvl) => (
-              <span
-                key={lvl}
-                className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] ${levelBadgeStyles[lvl]}`}
-              >
-                {lvl}
-              </span>
-            )
-          )}
-        </div>
+        <p className="font-mono text-[11px] text-[#77736C]">
+          Depth: <span className="text-[#C5A46D]">Core</span> ·{' '}
+          <span className="text-[#B8B3AA]">Applied</span> ·{' '}
+          <span className="text-[#C66B38]">Project-Built</span> ·{' '}
+          <span>Exploring</span>
+        </p>
       </div>
 
-      {/* Categorized Interactive Panels */}
-      <div className="space-y-8">
+      {/* Clean Editorial Numbered Categories */}
+      <div className="divide-y divide-[rgba(245,241,232,0.12)]">
         {visibleCategories.map((category, catIdx) => (
           <motion.div
             key={category.id}
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.55, delay: catIdx * 0.05 }}
-            className="panel-surface relative overflow-hidden rounded-3xl p-6 sm:p-8"
+            transition={{ duration: 0.5, delay: catIdx * 0.04 }}
+            className="grid grid-cols-1 gap-8 py-10 first:pt-2 last:pb-2 lg:grid-cols-12 lg:gap-12"
           >
-            <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-              <div>
-                <div className="flex items-center gap-2.5">
-                  <span className="font-mono text-xs text-cyan-400">{category.index}</span>
-                  <h3 className="font-display text-xl font-semibold text-[#F8FAFC] sm:text-2xl">
-                    {category.title}
-                  </h3>
-                </div>
-                <p className="mt-1 text-xs text-[#94A3B8] sm:text-sm">{category.subtitle}</p>
+            {/* Left Editorial Category Title */}
+            <div className="lg:col-span-4">
+              <div className="flex items-baseline gap-3">
+                <span className="font-serif text-3xl italic text-[#C5A46D]">
+                  {category.index}
+                </span>
+                <h3 className="font-display text-xl font-medium text-[#F5F1E8]">
+                  {category.title}
+                </h3>
               </div>
-              <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-500">
-                <Network size={13} className="text-cyan-400/70" />
-                <span>{category.items.length} Capabilities</span>
-              </div>
+              <p className="mt-3 text-xs leading-relaxed text-[#77736C] sm:text-sm">
+                {category.subtitle}
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {category.items.map((item) => {
-                const isHovered = hoveredSkill === `${category.id}-${item.name}`;
-                return (
-                  <div
-                    key={item.name}
-                    onMouseEnter={() => setHoveredSkill(`${category.id}-${item.name}`)}
-                    onMouseLeave={() => setHoveredSkill(null)}
-                    className={`group relative flex flex-col justify-between rounded-2xl border p-4 transition-all duration-300 ${
-                      isHovered
-                        ? ' -translate-y-0.5 border-cyan-400/40 bg-[#111829] shadow-[0_14px_34px_-16px_rgba(6,182,212,0.35)]'
-                        : 'border-white/[0.08] bg-[#030303]/65 hover:border-white/20'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#080B14] transition-transform duration-300 group-hover:scale-105">
-                          {renderSkillIcon(item.iconKey)}
-                        </span>
-                        <span
-                          className={`rounded-full border px-2 py-0.5 font-mono text-[10px] ${levelBadgeStyles[item.level]}`}
-                        >
-                          {item.level}
-                        </span>
-                      </div>
-
-                      <h4 className="mt-3.5 text-sm font-semibold text-[#F8FAFC]">
+            {/* Right Clean Hairline Skill Table */}
+            <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:col-span-8">
+              {category.items.map((item) => (
+                <div
+                  key={item.name}
+                  className="group border-b border-[rgba(245,241,232,0.1)] py-4 transition-colors duration-200 hover:border-[#C5A46D]/70"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      {renderSkillIcon(item.iconKey)}
+                      <span className="font-display text-sm font-medium text-[#F5F1E8] transition-colors group-hover:text-[#C5A46D]">
                         {item.name}
-                      </h4>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#94A3B8]">
-                        {item.note}
-                      </p>
+                      </span>
                     </div>
+                    <span className={`font-mono text-[10px] uppercase tracking-[0.12em] ${levelLabelClass[item.level]}`}>
+                      {item.level}
+                    </span>
                   </div>
-                );
-              })}
+                  <p className="mt-1.5 pl-6 text-xs leading-relaxed text-[#77736C]">
+                    {item.note}
+                  </p>
+                </div>
+              ))}
             </div>
           </motion.div>
         ))}

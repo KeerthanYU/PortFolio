@@ -29,7 +29,7 @@ export const SocialLinks: React.FC<SocialLinksProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`flex flex-wrap items-center gap-2.5 ${className}`}>
+    <div className={`flex flex-wrap items-center gap-x-5 gap-y-2.5 ${className}`}>
       {profileData.socialLinks.map((link) => {
         const isEmail = link.id === 'email';
         return (
@@ -39,15 +39,13 @@ export const SocialLinks: React.FC<SocialLinksProps> = ({
             target={isEmail ? undefined : '_blank'}
             rel={isEmail ? undefined : 'noopener noreferrer'}
             aria-label={link.label}
-            title={`${link.label} (${link.handle})`}
-            className={`group inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] text-slate-300 transition-all duration-300 hover:-translate-y-0.5 hover:border-cyan-400/45 hover:bg-cyan-500/10 hover:text-white ${
-              compact ? 'h-9 w-9 justify-center' : 'px-3.5 py-2 text-xs'
-            }`}
+            title={`${link.label} — ${link.handle}`}
+            className="editorial-link-underline group py-1 text-xs font-medium text-[#B8B3AA] transition-colors duration-200 hover:text-[#F5F1E8]"
           >
-            <span className="transition-transform duration-300 group-hover:scale-110">
-              {getSocialIcon(link.id, compact ? 15 : 14)}
+            <span className="text-[#77736C] transition-colors duration-200 group-hover:text-[#C5A46D]">
+              {getSocialIcon(link.id, compact ? 14 : 13)}
             </span>
-            {showLabels && <span className="font-medium">{link.label}</span>}
+            {(showLabels || !compact) && <span>{link.label}</span>}
           </a>
         );
       })}

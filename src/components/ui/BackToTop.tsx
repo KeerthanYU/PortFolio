@@ -15,16 +15,13 @@ export const BackToTop: React.FC<BackToTopProps> = ({ visible, onClick }) => {
           type="button"
           onClick={onClick}
           aria-label="Scroll back to top"
-          initial={{ opacity: 0, y: 16, scale: 0.9 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 16, scale: 0.9 }}
-          transition={{ duration: 0.25 }}
-          className="group fixed right-5 bottom-6 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-[#080B14]/85 text-slate-300 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.85)] backdrop-blur-xl transition-colors hover:border-cyan-400/55 hover:text-white sm:right-8 sm:bottom-8"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 10 }}
+          transition={{ duration: 0.22 }}
+          className="fixed right-5 bottom-6 z-30 flex h-10 w-10 items-center justify-center rounded-[3px] border border-[rgba(245,241,232,0.18)] bg-[#111111]/95 text-[#B8B3AA] transition-colors duration-200 hover:border-[#C5A46D] hover:text-[#C5A46D] sm:right-8 sm:bottom-8"
         >
-          <ArrowUp
-            size={17}
-            className="transition-transform duration-300 group-hover:-translate-y-0.5"
-          />
+          <ArrowUp size={16} />
         </motion.button>
       )}
     </AnimatePresence>
