@@ -1,0 +1,145 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { MotionConfig } from 'framer-motion';
+import Lenis from 'lenis';
+import { Navbar, NAV_ITEMS } from '@/components/layout/Navbar';
+import { Footer } from '@/components/layout/Footer';
+import { Hero } from '@/components/sections/Hero';
+import { About } from '@/components/sections/About';
+import { Experience } from '@/components/sections/Experience';
+import { Skills } from '@/components/sections/Skills';
+import { Projects } from '@/components/sections/Projects';
+import { GitHub } from '@/components/sections/GitHub';
+import { LeetCode } from '@/components/sections/LeetCode';
+import { Contact } from '@/components/sections/Contact';
+import { ResumeModal } from '@/components/ui/ResumeModal';
+import { BackToTop } from '@/components/ui/BackToTop';
+import { useScrollProgress } from '@/hooks/useScrollProgress';
+import { useDeviceCapabilities } from '@/hooks/useDeviceCapabilities';
+import { profileData } from '@/data/profile';
+
+const SECTION_IDS = NAV_ITEMS.map((item) => item.id);
+
+export const App: React.FC = () => {
+  const capabilities = useDeviceCapabilities();
+  const { progress, scrolled, activeSection } = useScrollProgress(SECTION_IDS);
+  const lenisRef = useRef<Lenis | null>(null);
+  const [resumeOpen, setResumeOpen] = useState(false);
+  const [hasPdfAsset, setHasPdfAsset] = useState(false);
+
+  // Smooth scrolling with Lenis (disabled cleanly under prefers-reduced-motion)
+  useEffect(() => {
+    if (capabilities.prefersReducedMotion) {
+      return;
+    }
+
+    const lenis = new Lenis({
+      duration: 1.05,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+    lenisRef.current = lenis;
+
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, [capabilities.prefersReducedMotion]);
+
+  // Probe whether configurable public/resume.pdf exists in production/dev
+  useEffect(() => {
+    let active = true;
+    fetch(profileData.resumeUrl, { method: 'HEAD' })
+      .then((res) => {
+        const contentType = res.headers.get('content-type') || '';
+        if (active && res.ok && contentType.includes('pdf')) {
+          setHasPdfAsset(true);
+        }
+      })
+      .catch(() => {
+        // Leave hasPdfAsset as false; ResumeModal fallback remains active
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleNavigate = useCallback((id: string) => {
+    const target = document.getElementById(id);
+    if (!target) return;
+
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(target, { offset: id === 'home' ? 0 : -64 });
+    } else {
+      target.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, []);
+
+  const handleOpenResume = useCallback(() => {
+    if (hasPdfAsset) {
+      const link = document.createElement('a');
+      link.href = profileData.resumeUrl;
+      link.download = 'Keerthan_YU_Resume.pdf';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      return;
+    }
+    setResumeOpen(true);
+  }, [hasPdfAsset]);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-[#030303] text-[#F8FAFC]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-full focus:bg-cyan-400 focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-slate-950"
+        >
+          Skip to main content
+        </a>
+
+        <Navbar
+          scrolled={scrolled}
+          activeSection={activeSection}
+          scrollProgress={progress}
+          onNavigate={handleNavigate}
+        />
+
+        <main id="main-content">
+          <Hero
+            capabilities={capabilities}
+            scrollProgress={progress}
+            onExploreProjects={() => handleNavigate('projects')}
+            onOpenResume={handleOpenResume}
+          />
+          <About />
+          <Experience />
+          <Skills />
+          <Projects />
+          <GitHub />
+          <LeetCode />
+          <Contact capabilities={capabilities} />
+        </main>
+
+        <Footer onNavigate={handleNavigate} />
+
+        <BackToTop visible={scrolled} onClick={() => handleNavigate('home')} />
+
+        <ResumeModal
+          open={resumeOpen}
+          hasPdfAsset={hasPdfAsset}
+          onClose={() => setResumeOpen(false)}
+        />
+      </div>
+    </MotionConfig>
+  );
+};
+
+export default App;
