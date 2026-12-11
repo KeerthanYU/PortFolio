@@ -28,15 +28,15 @@ export const MagneticButton: React.FC<ButtonProps> = ({
   ariaLabel,
 }) => {
   const baseStyles =
-    'group inline-flex items-center justify-center gap-2.5 rounded-[3px] font-medium tracking-[-0.01em] transition-colors duration-300 select-none disabled:opacity-45 disabled:cursor-not-allowed';
+    'group inline-flex items-center justify-center gap-2.5 rounded-[4px] font-medium tracking-[-0.01em] transition-all duration-300 select-none hover:-translate-y-0.5 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:translate-y-0';
 
   const variantStyles: Record<NonNullable<ButtonProps['variant']>, string> = {
     primary:
-      'px-6 py-3 text-sm bg-[#F5F1E8] text-[#080808] hover:bg-[#C66B38] hover:text-[#F5F1E8]',
+      'px-6 py-3 text-sm bg-[#F5F1E8] text-[#080808] border border-transparent hover:bg-[#C66B38] hover:text-[#F5F1E8] hover:border-[#C5A46D]/60',
     secondary:
       'px-6 py-3 text-sm bg-transparent text-[#F5F1E8] border border-[rgba(245,241,232,0.22)] hover:border-[#C5A46D] hover:text-[#C5A46D]',
     ghost:
-      'px-3 py-1.5 text-xs text-[#B8B3AA] hover:text-[#F5F1E8] border border-[rgba(245,241,232,0.12)] hover:border-[#C5A46D]',
+      'px-3.5 py-2 text-xs text-[#A7A29A] hover:text-[#F5F1E8] border border-[rgba(245,241,232,0.12)] hover:border-[#C5A46D]',
   };
 
   const combined = `${baseStyles} ${variantStyles[variant]} ${className}`;

@@ -98,7 +98,7 @@ export const Contact: React.FC<ContactProps> = ({ capabilities }) => {
   };
 
   return (
-    <SectionWrapper id="contact" surface="secondary" className="pb-24 sm:pb-28">
+    <SectionWrapper id="contact" atmosphere="warm-dark" className="pb-24 sm:pb-28">
       <SectionHeading
         index="07"
         eyebrow="Contact"

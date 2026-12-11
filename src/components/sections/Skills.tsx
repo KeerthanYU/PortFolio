@@ -120,7 +120,7 @@ export const Skills: React.FC = () => {
       : skillCategories.filter((cat) => cat.id === selectedId);
 
   return (
-    <SectionWrapper id="skills" surface="secondary">
+    <SectionWrapper id="skills" atmosphere="charcoal">
       <SectionHeading
         index="03"
         eyebrow="Technical Stack"
@@ -179,11 +179,11 @@ export const Skills: React.FC = () => {
         {visibleCategories.map((category, catIdx) => (
           <motion.div
             key={category.id}
-            initial={{ opacity: 0, y: 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
             viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.5, delay: catIdx * 0.04 }}
-            className="grid grid-cols-1 gap-8 py-10 first:pt-2 last:pb-2 lg:grid-cols-12 lg:gap-12"
+            transition={{ duration: 0.55, delay: catIdx * 0.05 }}
+            className="grid grid-cols-1 gap-8 py-12 first:pt-2 last:pb-2 lg:grid-cols-12 lg:gap-12"
           >
             {/* Left Editorial Category Title */}
             <div className="lg:col-span-4">
@@ -191,13 +191,14 @@ export const Skills: React.FC = () => {
                 <span className="font-serif text-3xl italic text-[#C5A46D]">
                   {category.index}
                 </span>
-                <h3 className="font-display text-xl font-medium text-[#F5F1E8]">
+                <h3 className="font-display text-[1.45rem] font-medium text-[#F5F1E8] sm:text-[1.65rem]">
                   {category.title}
                 </h3>
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-[#77736C] sm:text-sm">
+              <p className="mt-3 text-[13px] leading-relaxed text-[#A7A29A] sm:text-sm">
                 {category.subtitle}
               </p>
+              <span className="mt-4 inline-block h-px w-10 bg-[#C66B38]/70" />
             </div>
 
             {/* Right Clean Hairline Skill Table */}
@@ -205,12 +206,16 @@ export const Skills: React.FC = () => {
               {category.items.map((item) => (
                 <div
                   key={item.name}
-                  className="group border-b border-[rgba(245,241,232,0.1)] py-4 transition-colors duration-200 hover:border-[#C5A46D]/70"
+                  className="group relative border-b border-[rgba(245,241,232,0.1)] px-2 py-4 transition-colors duration-250 hover:bg-[#171717]/75"
                 >
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-0 -bottom-px left-0 h-px origin-left scale-x-0 bg-[#C5A46D] transition-transform duration-300 ease-out group-hover:scale-x-100"
+                  />
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
                       {renderSkillIcon(item.iconKey)}
-                      <span className="font-display text-sm font-medium text-[#F5F1E8] transition-colors group-hover:text-[#C5A46D]">
+                      <span className="font-display text-[15px] font-medium text-[#F5F1E8] transition-colors group-hover:text-[#C5A46D]">
                         {item.name}
                       </span>
                     </div>
@@ -218,7 +223,7 @@ export const Skills: React.FC = () => {
                       {item.level}
                     </span>
                   </div>
-                  <p className="mt-1.5 pl-6 text-xs leading-relaxed text-[#77736C]">
+                  <p className="mt-1.5 pl-6 text-[13px] leading-relaxed text-[#77736C] transition-colors group-hover:text-[#A7A29A]">
                     {item.note}
                   </p>
                 </div>

@@ -6,40 +6,54 @@
   --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-bg-primary: #080808;
-  --color-bg-secondary: #111111;
-  --color-surface: #171717;
-  --color-warm-white: #f5f1e8;
-  --color-text-secondary: #b8b3aa;
-  --color-text-muted: #77736c;
+  --color-bg-black: #080808;
+  --color-bg-charcoal: #101010;
+  --color-bg-elevated: #171717;
+  --color-bg-graphite: #121212;
+  --color-warm-ivory: #f5f1e8;
+  --color-muted-grey: #a7a29a;
+  --color-subtle-grey: #77736c;
   --color-gold: #c5a46d;
   --color-gold-deep: #a7834e;
   --color-burnt-orange: #c66b38;
 }
 
+:root {
+  --bg-black: #080808;
+  --bg-charcoal: #101010;
+  --bg-elevated: #171717;
+  --text-ivory: #f5f1e8;
+  --text-muted: #a7a29a;
+  --text-subtle: #77736c;
+  --accent-gold: #c5a46d;
+  --accent-gold-deep: #a7834e;
+  --accent-orange: #c66b38;
+  --border-subtle: rgba(245, 241, 232, 0.12);
+}
+
 @layer base {
   html {
-    background-color: #080808;
-    color: #f5f1e8;
+    background-color: var(--bg-black);
+    color: var(--text-ivory);
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     overflow-x: clip;
   }
 
   body {
-    background-color: #080808;
-    color: #f5f1e8;
+    background-color: var(--bg-black);
+    color: var(--text-ivory);
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   section[id] {
-    scroll-margin-top: 84px;
+    scroll-margin-top: 96px;
   }
 
   :focus-visible {
-    outline: 1.5px solid #c5a46d;
+    outline: 1.5px solid var(--accent-gold);
     outline-offset: 3px;
   }
 
@@ -60,18 +74,14 @@
   }
 }
 
-.editorial-border {
-  border-color: rgba(245, 241, 232, 0.12);
-}
-
-.editorial-surface {
-  background-color: #111111;
+.navbar-glass {
+  background: rgba(12, 12, 12, 0.72);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
   border: 1px solid rgba(245, 241, 232, 0.12);
-}
-
-.editorial-surface-elevated {
-  background-color: #171717;
-  border: 1px solid rgba(245, 241, 232, 0.12);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(197, 164, 109, 0.08);
 }
 
 .editorial-link-underline {

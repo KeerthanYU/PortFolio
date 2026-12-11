@@ -33,7 +33,7 @@ const engineeringFocus = [
 
 export const About: React.FC = () => {
   return (
-    <SectionWrapper id="about" surface="secondary">
+    <SectionWrapper id="about" atmosphere="charcoal">
       <SectionHeading
         index="01"
         eyebrow="Profile & Philosophy"
@@ -45,10 +45,10 @@ export const About: React.FC = () => {
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
         {/* Left: Typographic Dossier Ledger (No rounded cards) */}
         <motion.aside
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, x: -14 }}
+          whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.55 }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           className="lg:col-span-5"
         >
           <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.16em] text-[#C5A46D]">
@@ -86,10 +86,10 @@ export const About: React.FC = () => {
 
         {/* Right: Editorial Biography & Focus Index */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, x: 14 }}
+          whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6, delay: 0.08 }}
+          transition={{ duration: 0.65, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
           className="lg:col-span-7"
         >
           <div className="space-y-5 text-base leading-[1.75] text-[#B8B3AA] sm:text-[17px]">

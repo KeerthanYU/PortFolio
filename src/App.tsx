@@ -21,7 +21,7 @@ const SECTION_IDS = NAV_ITEMS.map((item) => item.id);
 
 export const App: React.FC = () => {
   const capabilities = useDeviceCapabilities();
-  const { progress, scrolled, activeSection } = useScrollProgress(SECTION_IDS);
+  const { progress, scrolled, activeSection, lockActiveSection } = useScrollProgress(SECTION_IDS);
   const lenisRef = useRef<Lenis | null>(null);
   const [resumeOpen, setResumeOpen] = useState(false);
   const [hasPdfAsset, setHasPdfAsset] = useState(false);
@@ -71,16 +71,21 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  const handleNavigate = useCallback((id: string) => {
-    const target = document.getElementById(id);
-    if (!target) return;
+  const handleNavigate = useCallback(
+    (id: string) => {
+      const target = document.getElementById(id);
+      if (!target) return;
 
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(target, { offset: id === 'home' ? 0 : -64 });
-    } else {
-      target.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, []);
+      lockActiveSection(id, 900);
+
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(target, { offset: id === 'home' ? 0 : -88 });
+      } else {
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+    },
+    [lockActiveSection]
+  );
 
   const handleOpenResume = useCallback(() => {
     if (hasPdfAsset) {

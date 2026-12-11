@@ -60,7 +60,7 @@ export const GitHub: React.FC = () => {
   }
 
   return (
-    <SectionWrapper id="github" surface="secondary">
+    <SectionWrapper id="github" atmosphere="graphite">
       <SectionHeading
         index="05"
         eyebrow="Open Source & Repositories"

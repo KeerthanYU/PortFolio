@@ -58,7 +58,7 @@ export const Experience: React.FC = () => {
   }, []);
 
   return (
-    <SectionWrapper id="experience" surface="primary">
+    <SectionWrapper id="experience" atmosphere="black">
       <SectionHeading
         index="02"
         eyebrow="Experience & Education"
@@ -127,7 +127,7 @@ export const Experience: React.FC = () => {
 
                 {/* Right Editorial Content Column */}
                 <div className="lg:col-span-8">
-                  <h3 className="font-display text-2xl font-medium tracking-[-0.02em] text-[#F5F1E8] sm:text-[1.65rem]">
+                  <h3 className="font-display text-[1.45rem] font-medium leading-[1.2] tracking-[-0.02em] text-[#F5F1E8] sm:text-[1.75rem]">
                     {entry.title}
                   </h3>
                   <p className="mt-1 text-sm text-[#C5A46D]">{entry.organization}</p>

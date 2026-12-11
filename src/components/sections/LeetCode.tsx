@@ -67,7 +67,7 @@ export const LeetCode: React.FC = () => {
   const strokeDashoffset = ringCircumference * (1 - ringRatio);
 
   return (
-    <SectionWrapper id="competitive" surface="primary">
+    <SectionWrapper id="competitive" atmosphere="black">
       <SectionHeading
         index="06"
         eyebrow="Competitive Programming"

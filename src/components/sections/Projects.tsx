@@ -28,16 +28,19 @@ const NEURO_STATE_TEXT: Record<NeuroState, string> = {
 
 const ProjectLinks: React.FC<{ project: ProjectItem }> = ({ project }) => (
   <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(245,241,232,0.1)] pt-4">
-    <div className="flex flex-wrap items-center gap-6 text-xs">
+    <div className="flex flex-wrap items-center gap-6 text-[13px]">
       {project.githubUrl ? (
         <a
           href={project.githubUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="editorial-link-underline font-medium text-[#F5F1E8] transition-colors hover:text-[#C5A46D]"
+          className="group/link editorial-link-underline font-medium text-[#F5F1E8] transition-colors hover:text-[#C5A46D]"
         >
           <span>View Repository</span>
-          <ArrowUpRight size={13} />
+          <ArrowUpRight
+            size={14}
+            className="transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5"
+          />
         </a>
       ) : (
         <span className="font-mono text-[11px] text-[#77736C]">
@@ -50,15 +53,18 @@ const ProjectLinks: React.FC<{ project: ProjectItem }> = ({ project }) => (
           href={project.liveUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="editorial-link-underline font-medium text-[#C5A46D] transition-colors hover:text-[#F5F1E8]"
+          className="group/link editorial-link-underline font-medium text-[#C5A46D] transition-colors hover:text-[#F5F1E8]"
         >
           <span>Live Demo</span>
-          <ArrowUpRight size={13} />
+          <ArrowUpRight
+            size={14}
+            className="transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5"
+          />
         </a>
       )}
     </div>
 
-    <span className="font-mono text-[10px] text-[#77736C]">{project.statusNote}</span>
+    <span className="font-mono text-[11px] text-[#77736C]">{project.statusNote}</span>
   </div>
 );
 
@@ -79,8 +85,8 @@ const ProjectEditorialPlate: React.FC<{ project: ProjectItem }> = ({ project }) 
           </span>
         </div>
 
-        <div className="my-6 border border-[rgba(245,241,232,0.08)] bg-[#080808] p-4">
-          <svg viewBox="0 0 360 88" className="h-20 w-full transition-transform duration-500 group-hover:scale-[1.01]" aria-hidden="true">
+        <div className="my-6 overflow-hidden border border-[rgba(245,241,232,0.08)] bg-[#080808] p-4 transition-colors duration-300 group-hover:border-[#C5A46D]/35">
+          <svg viewBox="0 0 360 88" className="h-20 w-full transition-transform duration-500 ease-out group-hover:scale-[1.03]" aria-hidden="true">
             <path
               d={
                 neuroState === 'OFFLINE'
@@ -193,7 +199,7 @@ export const Projects: React.FC = () => {
   );
 
   return (
-    <SectionWrapper id="projects" surface="primary">
+    <SectionWrapper id="projects" atmosphere="black">
       <SectionHeading
         index="04"
         eyebrow="Selected Work"
@@ -235,22 +241,24 @@ export const Projects: React.FC = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.6 }}
-                className="group grid grid-cols-1 gap-8 py-12 first:pt-2 lg:grid-cols-12 lg:items-center lg:gap-12"
+                className={`group grid grid-cols-1 gap-8 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-12 ${
+                  idx % 2 === 1 ? 'bg-[#101010]' : 'bg-[#080808]'
+                }`}
               >
                 <div
                   className={`lg:col-span-7 ${reverseDesktop ? 'lg:order-2' : ''}`}
                 >
                   <div className="flex items-center gap-3 font-mono text-xs">
-                    <span className="font-serif text-2xl italic text-[#C5A46D]">
+                    <span className="font-serif text-2xl italic text-[#C5A46D] transition-colors duration-300 group-hover:text-[#C66B38]">
                       {project.index}
                     </span>
                     <span className="text-[#77736C]">/</span>
-                    <span className="uppercase tracking-[0.14em] text-[#B8B3AA]">
+                    <span className="uppercase tracking-[0.14em] text-[#A7A29A]">
                       {project.category}
                     </span>
                   </div>
 
-                  <h3 className="mt-3 font-display text-3xl font-medium tracking-[-0.02em] text-[#F5F1E8] sm:text-4xl">
+                  <h3 className="mt-3 font-display text-[1.75rem] font-medium leading-[1.12] tracking-[-0.02em] text-[#F5F1E8] sm:text-[2.25rem] lg:text-[2.5rem]">
                     {project.name}
                   </h3>
                   <p className="mt-1.5 text-sm font-medium text-[#C5A46D]">
@@ -307,7 +315,7 @@ export const Projects: React.FC = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.55, delay: idx * 0.05 }}
-              className={`flex flex-col justify-between py-10 lg:py-12 ${
+              className={`group flex flex-col justify-between py-10 transition-colors duration-300 hover:bg-[#101010]/70 lg:py-12 ${
                 editorialGridProjects.length > 1 && idx % 2 === 0
                   ? 'lg:pr-10'
                   : editorialGridProjects.length > 1
@@ -322,17 +330,17 @@ export const Projects: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between gap-2 font-mono text-xs">
                   <div className="flex items-center gap-2.5">
-                    <span className="font-serif text-xl italic text-[#C5A46D]">
+                    <span className="font-serif text-xl italic text-[#C5A46D] transition-colors duration-300 group-hover:text-[#C66B38]">
                       {project.index}
                     </span>
                     <span className="text-[#77736C]">/</span>
-                    <span className="uppercase tracking-[0.12em] text-[#B8B3AA]">
+                    <span className="uppercase tracking-[0.12em] text-[#A7A29A]">
                       {project.category}
                     </span>
                   </div>
                 </div>
 
-                <h3 className="mt-3 font-display text-2xl font-medium tracking-[-0.02em] text-[#F5F1E8]">
+                <h3 className="mt-3 font-display text-[1.65rem] font-medium leading-[1.15] tracking-[-0.02em] text-[#F5F1E8] sm:text-[1.95rem]">
                   {project.name}
                 </h3>
                 <p className="mt-1 text-xs text-[#C5A46D]">{project.tagline}</p>
