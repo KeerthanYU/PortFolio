@@ -97,10 +97,10 @@ export const App: React.FC = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#030303] text-[#F8FAFC]">
+      <div className="min-h-screen bg-[#080808] text-[#F5F1E8]">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-full focus:bg-cyan-400 focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-slate-950"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-[3px] focus:bg-[#C5A46D] focus:px-4 focus:py-2 focus:text-xs focus:font-medium focus:text-[#080808]"
         >
           Skip to main content
         </a>

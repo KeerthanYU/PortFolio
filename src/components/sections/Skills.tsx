@@ -17,7 +17,7 @@ import {
   SiApachenetbeanside,
   SiC,
   SiCplusplus,
-  SiCss3,
+  SiCss,
   SiFirebase,
   SiFlutter,
   SiGit,
@@ -53,7 +53,7 @@ const renderSkillIcon = (iconKey: string) => {
     case 'html':
       return <SiHtml5 className={iconClass} />;
     case 'css':
-      return <SiCss3 className={iconClass} />;
+      return <SiCss className={iconClass} />;
     case 'sql':
       return <Database className={iconClass} />;
     case 'gemini':

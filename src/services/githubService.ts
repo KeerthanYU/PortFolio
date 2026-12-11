@@ -59,20 +59,20 @@ const CACHE_KEY_PREFIX = 'portfolio_github_cache_v1_';
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
 const LANGUAGE_COLORS: Record<string, string> = {
-  TypeScript: '#3178C6',
-  JavaScript: '#F7DF1E',
-  Python: '#3776AB',
-  Java: '#EA580C',
-  'C++': '#06B6D4',
-  C: '#64748B',
-  Dart: '#0175C2',
-  HTML: '#E34F26',
-  CSS: '#8B5CF6',
-  Jupyter: '#F37626',
+  TypeScript: '#C5A46D',
+  JavaScript: '#D4B684',
+  Python: '#A7834E',
+  Java: '#C66B38',
+  'C++': '#B8B3AA',
+  C: '#77736C',
+  Dart: '#C5A46D',
+  HTML: '#C66B38',
+  CSS: '#A7834E',
+  Jupyter: '#C66B38',
 };
 
 const pickLanguageColor = (lang: string): string => {
-  return LANGUAGE_COLORS[lang] ?? '#94A3B8';
+  return LANGUAGE_COLORS[lang] ?? '#B8B3AA';
 };
 
 const readCache = (username: string): GitHubDashboardData | null => {

@@ -25,7 +25,7 @@ export interface ProjectItem {
   githubUrl: string | null;
   liveUrl: string | null;
   statusNote: string;
-  accent: 'cyan' | 'violet' | 'blue';
+  accent: 'gold' | 'orange' | 'ivory';
   visualVariant:
     | 'neuroguard'
     | 'prepmate'
@@ -66,7 +66,7 @@ export const projectsData: ProjectItem[] = [
     githubUrl: null,
     liveUrl: null,
     statusNote: 'Source repository kept private / configurable in src/data/projects.ts',
-    accent: 'cyan',
+    accent: 'gold',
     visualVariant: 'neuroguard',
   },
   {
@@ -89,7 +89,7 @@ export const projectsData: ProjectItem[] = [
     githubUrl: null,
     liveUrl: null,
     statusNote: 'Repository URL configurable in src/data/projects.ts',
-    accent: 'violet',
+    accent: 'orange',
     visualVariant: 'prepmate',
   },
   {
@@ -112,7 +112,7 @@ export const projectsData: ProjectItem[] = [
     githubUrl: null,
     liveUrl: null,
     statusNote: 'Repository URL configurable in src/data/projects.ts',
-    accent: 'blue',
+    accent: 'ivory',
     visualVariant: 'hiring',
   },
   {
@@ -134,7 +134,7 @@ export const projectsData: ProjectItem[] = [
     githubUrl: null,
     liveUrl: null,
     statusNote: 'Hackathon build • URL configurable',
-    accent: 'cyan',
+    accent: 'gold',
     visualVariant: 'campuspulse',
   },
   {
@@ -156,7 +156,7 @@ export const projectsData: ProjectItem[] = [
     githubUrl: null,
     liveUrl: null,
     statusNote: 'Academic research track • experimental benchmarks omitted until verified',
-    accent: 'violet',
+    accent: 'orange',
     visualVariant: 'fakenews',
   },
   {
@@ -178,7 +178,7 @@ export const projectsData: ProjectItem[] = [
     githubUrl: null,
     liveUrl: null,
     statusNote: 'DAA Case Study • URL configurable',
-    accent: 'blue',
+    accent: 'ivory',
     visualVariant: 'gps',
   },
   {
@@ -200,7 +200,7 @@ export const projectsData: ProjectItem[] = [
     githubUrl: null,
     liveUrl: null,
     statusNote: 'Product & entrepreneurship concept',
-    accent: 'cyan',
+    accent: 'gold',
     visualVariant: 'loopmint',
   },
 ];

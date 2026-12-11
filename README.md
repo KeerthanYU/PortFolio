@@ -1,6 +1,6 @@
 # Keerthan Y.U. — Developer Portfolio
 
-A high-contrast, dark obsidian developer portfolio built with **React**, **TypeScript**, **Tailwind CSS v4**, **Three.js / React Three Fiber**, **Custom GLSL Shaders**, **Framer Motion**, **GSAP**, **Lenis**, and **Recharts**.
+An editorial, black-and-ivory software engineering portfolio (**#080808** obsidian black, **#F5F1E8** warm white, **#C5A46D** champagne gold, and **#C66B38** burnt orange) built with **React**, **TypeScript**, **Tailwind CSS v4**, **Three.js / React Three Fiber**, **Framer Motion**, **GSAP**, **Lenis**, and **Recharts**.
 
 ## Architecture Overview
 
@@ -12,8 +12,8 @@ src/
 ├── hooks/                       # API caching hooks, scroll tracking & device/WebGL detection
 ├── components/
 │   ├── layout/                  # Navbar, Footer, SectionWrapper
-│   ├── three/                   # Custom GLSL Hero ribbon + computational core, particle field & contact globe
-│   └── ui/                      # MagneticButton, SectionHeading, AnimatedCounter, ResumeModal, BackToTop
+│   ├── three/                   # Restrained matte-black & champagne-gold 3D orbital sculptures
+│   └── ui/                      # Button, SectionHeading, AnimatedCounter, ResumeModal, BackToTop
 └── sections/                    # Hero, About, Experience, Skills, Projects, GitHub, LeetCode, Contact
 ```
 
