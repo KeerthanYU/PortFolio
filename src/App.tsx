@@ -15,7 +15,6 @@ import { ResumeModal } from '@/components/ui/ResumeModal';
 import { BackToTop } from '@/components/ui/BackToTop';
 import { useScrollProgress } from '@/hooks/useScrollProgress';
 import { useDeviceCapabilities } from '@/hooks/useDeviceCapabilities';
-import { profileData } from '@/data/profile';
 
 const SECTION_IDS = NAV_ITEMS.map((item) => item.id);
 
@@ -24,7 +23,6 @@ export const App: React.FC = () => {
   const { progress, scrolled, activeSection, lockActiveSection } = useScrollProgress(SECTION_IDS);
   const lenisRef = useRef<Lenis | null>(null);
   const [resumeOpen, setResumeOpen] = useState(false);
-  const [hasPdfAsset, setHasPdfAsset] = useState(false);
 
   // Smooth scrolling with Lenis (disabled cleanly under prefers-reduced-motion)
   useEffect(() => {
@@ -53,24 +51,6 @@ export const App: React.FC = () => {
     };
   }, [capabilities.prefersReducedMotion]);
 
-  // Probe whether configurable public/resume.pdf exists in production/dev
-  useEffect(() => {
-    let active = true;
-    fetch(profileData.resumeUrl, { method: 'HEAD' })
-      .then((res) => {
-        const contentType = res.headers.get('content-type') || '';
-        if (active && res.ok && contentType.includes('pdf')) {
-          setHasPdfAsset(true);
-        }
-      })
-      .catch(() => {
-        // Leave hasPdfAsset as false; ResumeModal fallback remains active
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const handleNavigate = useCallback(
     (id: string) => {
       const target = document.getElementById(id);
@@ -88,17 +68,8 @@ export const App: React.FC = () => {
   );
 
   const handleOpenResume = useCallback(() => {
-    if (hasPdfAsset) {
-      const link = document.createElement('a');
-      link.href = profileData.resumeUrl;
-      link.download = 'Keerthan_YU_Resume.pdf';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      return;
-    }
     setResumeOpen(true);
-  }, [hasPdfAsset]);
+  }, []);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -139,7 +110,6 @@ export const App: React.FC = () => {
 
         <ResumeModal
           open={resumeOpen}
-          hasPdfAsset={hasPdfAsset}
           onClose={() => setResumeOpen(false)}
         />
       </div>

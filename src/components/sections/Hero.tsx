@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowDown, ArrowRight, Download } from 'lucide-react';
+import { ArrowDown, ArrowRight, FileText } from 'lucide-react';
 import { profileData } from '@/data/profile';
 import { MagneticButton } from '@/components/ui/Button';
 import { SocialLinks } from '@/components/ui/SocialLinks';
@@ -124,8 +124,8 @@ export const Hero: React.FC<HeroProps> = ({
               </MagneticButton>
 
               <MagneticButton variant="secondary" onClick={onOpenResume}>
-                <Download size={14} />
-                <span>Download Resume</span>
+                <FileText size={14} />
+                <span>View Resume</span>
               </MagneticButton>
             </motion.div>
 
