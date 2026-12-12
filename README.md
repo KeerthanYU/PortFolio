@@ -42,9 +42,11 @@ npm run preview
 3. **Contact Form Integration (`.env`)**:
    - Copy `.env.example` to `.env` and configure **either** `VITE_FORMSPREE_ENDPOINT` **or** `VITE_EMAILJS_SERVICE_ID` + `VITE_EMAILJS_TEMPLATE_ID` + `VITE_EMAILJS_PUBLIC_KEY`.
    - When unconfigured, the form never fakes submission success and offers a prefilled `mailto:` draft fallback.
-4. **Live GitHub & LeetCode Feeds**:
+4. **Live GitHub & LeetCode Feeds (`api/leetcode.ts`)**:
+   - LeetCode statistics are fetched server-side via the Vercel Serverless Function at `/api/leetcode?username=Keerthan_Y_U` (`api/leetcode.ts`), avoiding browser CORS failures and Heroku 503 downtime.
+   - The serverless endpoint queries LeetCode's GraphQL API first with strict timeouts and response validation, falls back server-side to `alfa-leetcode-api`, caches valid responses (`s-maxage=300, stale-while-revalidate=600`), and returns proper `4xx`/`5xx` JSON statuses (`Cache-Control: no-store`) when upstream data is unavailable.
+   - The frontend caches verified snapshots in `localStorage` and clearly distinguishes cached fallback data from live metrics if the upstream service is unreachable.
    - Configured via `VITE_GITHUB_USERNAME` (default: `KeerthanYU`), `VITE_LEETCODE_USERNAME` (default: `Keerthan_Y_U`), and optional `VITE_LEETCODE_API_URL`.
-   - Responses are cached in `localStorage` with transparent unavailable/rate-limit fallbacks.
 
 ## Deployment
 

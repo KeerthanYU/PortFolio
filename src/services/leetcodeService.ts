@@ -18,195 +18,201 @@ export interface LeetCodeStatsData {
   sourceLabel: string;
   fetchedAt: number;
   fromCache: boolean;
+  isStaleFallback: boolean;
+  fallbackReason?: string;
 }
 
-const CACHE_KEY_PREFIX = 'portfolio_leetcode_cache_v1_';
-const CACHE_TTL_MS = 20 * 60 * 1000;
+interface ServerlessApiResponse {
+  ok?: boolean;
+  error?: string;
+  code?: string;
+  data?: Partial<LeetCodeStatsData>;
+}
 
-const readCache = (username: string): LeetCodeStatsData | null => {
+const CACHE_KEY_PREFIX = 'portfolio_leetcode_cache_v2_';
+const FRESH_CACHE_TTL_MS = 5 * 60 * 1000;
+
+function isValidCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value) && value >= 0;
+}
+
+function isValidCachedRecord(record: unknown): record is LeetCodeStatsData {
+  if (!record || typeof record !== 'object') return false;
+  const candidate = record as Partial<LeetCodeStatsData>;
+  return (
+    typeof candidate.username === 'string' &&
+    isValidCount(candidate.totalSolved) &&
+    isValidCount(candidate.easySolved) &&
+    isValidCount(candidate.mediumSolved) &&
+    isValidCount(candidate.hardSolved) &&
+    typeof candidate.fetchedAt === 'number' &&
+    Number.isFinite(candidate.fetchedAt)
+  );
+}
+
+export function readStoredLeetCodeCache(
+  username: string,
+  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null
+): LeetCodeStatsData | null {
+  if (!storage) return null;
   try {
-    const raw = localStorage.getItem(`${CACHE_KEY_PREFIX}${username.toLowerCase()}`);
+    const raw = storage.getItem(`${CACHE_KEY_PREFIX}${username.toLowerCase()}`);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as LeetCodeStatsData;
-    if (Date.now() - parsed.fetchedAt > CACHE_TTL_MS) {
-      return null;
-    }
-    return { ...parsed, fromCache: true };
+    const parsed: unknown = JSON.parse(raw);
+    if (!isValidCachedRecord(parsed)) return null;
+    return parsed;
   } catch {
     return null;
   }
-};
+}
 
-const writeCache = (username: string, data: LeetCodeStatsData): void => {
+function writeStoredLeetCodeCache(
+  username: string,
+  data: LeetCodeStatsData,
+  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null
+): void {
+  if (!storage) return;
   try {
-    localStorage.setItem(`${CACHE_KEY_PREFIX}${username.toLowerCase()}`, JSON.stringify(data));
+    storage.setItem(`${CACHE_KEY_PREFIX}${username.toLowerCase()}`, JSON.stringify(data));
   } catch {
     // Ignore storage quota errors
   }
-};
-
-async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 8000): Promise<T> {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-    return (await response.json()) as T;
-  } finally {
-    window.clearTimeout(timer);
-  }
 }
 
-interface HerokuLeetCodePayload {
-  status?: string;
-  message?: string;
-  totalSolved?: number;
-  totalQuestions?: number;
-  easySolved?: number;
-  totalEasy?: number;
-  mediumSolved?: number;
-  totalMedium?: number;
-  hardSolved?: number;
-  totalHard?: number;
-  acceptanceRate?: number;
-  ranking?: number;
-}
-
-interface AlfaSolvedPayload {
-  solvedProblem?: number;
-  easySolved?: number;
-  mediumSolved?: number;
-  hardSolved?: number;
-  totalSubmissionNum?: Array<{ difficulty: string; count: number; submissions: number }>;
-  acSubmissionNum?: Array<{ difficulty: string; count: number; submissions: number }>;
-}
-
-interface AlfaCalendarPayload {
-  streak?: number;
-  totalActiveDays?: number;
-}
-
-interface AlfaContestPayload {
-  contestRating?: number;
-  contestTopPercentage?: number;
-}
-
-function normalizeHerokuPayload(
-  payload: HerokuLeetCodePayload,
-  username: string,
-  sourceLabel: string
-): LeetCodeStatsData | null {
-  if (payload.status === 'error' || typeof payload.totalSolved !== 'number') {
-    return null;
-  }
-  return {
-    username,
-    totalSolved: payload.totalSolved,
-    totalQuestions: payload.totalQuestions ?? null,
-    easySolved: payload.easySolved ?? 0,
-    totalEasy: payload.totalEasy ?? null,
-    mediumSolved: payload.mediumSolved ?? 0,
-    totalMedium: payload.totalMedium ?? null,
-    hardSolved: payload.hardSolved ?? 0,
-    totalHard: payload.totalHard ?? null,
-    ranking: typeof payload.ranking === 'number' && payload.ranking > 0 ? payload.ranking : null,
-    acceptanceRate: typeof payload.acceptanceRate === 'number' ? payload.acceptanceRate : null,
-    contestRating: null,
-    streak: null,
-    primaryLanguages: ['Java', 'C++ STL', 'Python'],
-    sourceLabel,
-    fetchedAt: Date.now(),
-    fromCache: false,
-  };
-}
-
-export async function fetchLeetCodeStats(forceRefresh = false): Promise<LeetCodeStatsData> {
-  const username = siteConfig.leetcodeUsername;
-  if (!forceRefresh) {
-    const cached = readCache(username);
-    if (cached) return cached;
-  }
-
-  // 1. Custom configured endpoint (if provided in VITE_LEETCODE_API_URL)
+export function buildLeetCodeEndpointUrl(username: string): string {
   if (siteConfig.leetcodeApiUrl) {
-    const resolvedUrl = siteConfig.leetcodeApiUrl.includes('{username}')
+    return siteConfig.leetcodeApiUrl.includes('{username}')
       ? siteConfig.leetcodeApiUrl.replace('{username}', encodeURIComponent(username))
-      : `${siteConfig.leetcodeApiUrl.replace(/\/$/, '')}/${encodeURIComponent(username)}`;
-    const customPayload = await fetchJsonWithTimeout<HerokuLeetCodePayload>(resolvedUrl);
-    const normalized = normalizeHerokuPayload(customPayload, username, 'Configured Endpoint');
-    if (normalized) {
-      writeCache(username, normalized);
-      return normalized;
-    }
+      : `${siteConfig.leetcodeApiUrl.replace(/\/$/, '')}?username=${encodeURIComponent(username)}`;
+  }
+  return `/api/leetcode?username=${encodeURIComponent(username)}`;
+}
+
+function normalizeServerPayload(
+  payload: ServerlessApiResponse,
+  fallbackUsername: string
+): LeetCodeStatsData {
+  if (!payload || payload.ok !== true || !payload.data || typeof payload.data !== 'object') {
+    throw new Error(payload?.error || 'LeetCode API response did not indicate success.');
   }
 
-  // 2. Primary public CORS-enabled LeetCode stats endpoint
-  try {
-    const herokuPayload = await fetchJsonWithTimeout<HerokuLeetCodePayload>(
-      `https://leetcode-stats-api.herokuapp.com/${encodeURIComponent(username)}`,
-      7500
-    );
-    const normalized = normalizeHerokuPayload(herokuPayload, username, 'leetcode-stats-api');
-    if (normalized) {
-      writeCache(username, normalized);
-      return normalized;
-    }
-  } catch {
-    // Fall through to secondary public endpoint
+  const d = payload.data;
+  if (
+    !isValidCount(d.totalSolved) ||
+    !isValidCount(d.easySolved) ||
+    !isValidCount(d.mediumSolved) ||
+    !isValidCount(d.hardSolved)
+  ) {
+    throw new Error('LeetCode API response is missing valid solved statistics.');
   }
 
-  // 3. Secondary fallback public endpoint (alfa-leetcode-api)
-  const solvedPayload = await fetchJsonWithTimeout<AlfaSolvedPayload>(
-    `https://alfa-leetcode-api.onrender.com/${encodeURIComponent(username)}/solved`,
-    8500
-  );
-
-  if (typeof solvedPayload.solvedProblem !== 'number') {
-    throw new Error('LeetCode stats endpoint did not return solved metrics.');
-  }
-
-  let streak: number | null = null;
-  let contestRating: number | null = null;
-
-  await Promise.allSettled([
-    fetchJsonWithTimeout<AlfaCalendarPayload>(
-      `https://alfa-leetcode-api.onrender.com/${encodeURIComponent(username)}/calendar`,
-      5000
-    ).then((cal) => {
-      if (typeof cal.streak === 'number') streak = cal.streak;
-    }),
-    fetchJsonWithTimeout<AlfaContestPayload>(
-      `https://alfa-leetcode-api.onrender.com/${encodeURIComponent(username)}/contest`,
-      5000
-    ).then((contest) => {
-      if (typeof contest.contestRating === 'number' && contest.contestRating > 0) {
-        contestRating = Math.round(contest.contestRating);
-      }
-    }),
-  ]);
-
-  const result: LeetCodeStatsData = {
-    username,
-    totalSolved: solvedPayload.solvedProblem,
-    totalQuestions: null,
-    easySolved: solvedPayload.easySolved ?? 0,
-    totalEasy: null,
-    mediumSolved: solvedPayload.mediumSolved ?? 0,
-    totalMedium: null,
-    hardSolved: solvedPayload.hardSolved ?? 0,
-    totalHard: null,
-    ranking: null,
-    acceptanceRate: null,
-    contestRating,
-    streak,
-    primaryLanguages: ['Java', 'C++ STL', 'Python'],
-    sourceLabel: 'alfa-leetcode-api',
-    fetchedAt: Date.now(),
+  return {
+    username: typeof d.username === 'string' && d.username ? d.username : fallbackUsername,
+    totalSolved: d.totalSolved,
+    totalQuestions: typeof d.totalQuestions === 'number' ? d.totalQuestions : null,
+    easySolved: d.easySolved,
+    totalEasy: typeof d.totalEasy === 'number' ? d.totalEasy : null,
+    mediumSolved: d.mediumSolved,
+    totalMedium: typeof d.totalMedium === 'number' ? d.totalMedium : null,
+    hardSolved: d.hardSolved,
+    totalHard: typeof d.totalHard === 'number' ? d.totalHard : null,
+    ranking: typeof d.ranking === 'number' && d.ranking > 0 ? d.ranking : null,
+    acceptanceRate: typeof d.acceptanceRate === 'number' ? d.acceptanceRate : null,
+    contestRating: typeof d.contestRating === 'number' && d.contestRating > 0 ? d.contestRating : null,
+    streak: typeof d.streak === 'number' && d.streak >= 0 ? d.streak : null,
+    primaryLanguages:
+      Array.isArray(d.primaryLanguages) && d.primaryLanguages.length > 0
+        ? d.primaryLanguages
+        : ['Java', 'C++ STL', 'Python'],
+    sourceLabel: typeof d.sourceLabel === 'string' && d.sourceLabel ? d.sourceLabel : 'Vercel API',
+    fetchedAt: typeof d.fetchedAt === 'number' ? d.fetchedAt : Date.now(),
     fromCache: false,
+    isStaleFallback: false,
   };
+}
 
-  writeCache(username, result);
-  return result;
+export interface FetchLeetCodeOptions {
+  forceRefresh?: boolean;
+  fetchImpl?: typeof fetch;
+  storage?: Storage | null;
+  timeoutMs?: number;
+  now?: () => number;
+}
+
+export async function fetchLeetCodeStats(
+  forceRefreshOrOptions: boolean | FetchLeetCodeOptions = false
+): Promise<LeetCodeStatsData> {
+  const options: FetchLeetCodeOptions =
+    typeof forceRefreshOrOptions === 'boolean'
+      ? { forceRefresh: forceRefreshOrOptions }
+      : forceRefreshOrOptions;
+
+  const forceRefresh = options.forceRefresh ?? false;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const storage =
+    options.storage !== undefined
+      ? options.storage
+      : typeof localStorage !== 'undefined'
+        ? localStorage
+        : null;
+  const timeoutMs = options.timeoutMs ?? 10000;
+  const now = options.now ?? (() => Date.now());
+
+  const username = siteConfig.leetcodeUsername;
+  const cached = readStoredLeetCodeCache(username, storage);
+
+  if (!forceRefresh && cached && now() - cached.fetchedAt <= FRESH_CACHE_TTL_MS) {
+    return {
+      ...cached,
+      fromCache: true,
+      isStaleFallback: false,
+    };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetchImpl(buildLeetCodeEndpointUrl(username), {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    });
+
+    const rawText = await response.text();
+    let parsed: ServerlessApiResponse;
+    try {
+      parsed = JSON.parse(rawText) as ServerlessApiResponse;
+    } catch {
+      throw new Error(`Invalid JSON from LeetCode API (HTTP ${response.status}).`);
+    }
+
+    if (!response.ok) {
+      throw new Error(parsed?.error || `LeetCode API returned HTTP ${response.status}.`);
+    }
+
+    const normalized = normalizeServerPayload(parsed, username);
+    writeStoredLeetCodeCache(username, normalized, storage);
+    return normalized;
+  } catch (err) {
+    const failureMessage =
+      err instanceof Error && err.name === 'AbortError'
+        ? 'LeetCode API request timed out.'
+        : err instanceof Error
+          ? err.message
+          : 'Unable to reach LeetCode API.';
+
+    if (cached) {
+      return {
+        ...cached,
+        fromCache: true,
+        isStaleFallback: true,
+        fallbackReason: failureMessage,
+      };
+    }
+
+    throw new Error(failureMessage);
+  } finally {
+    clearTimeout(timer);
+  }
 }

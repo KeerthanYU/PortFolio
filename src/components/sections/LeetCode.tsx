@@ -90,11 +90,13 @@ export const LeetCode: React.FC = () => {
               <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#C5A46D]">
                 {loading
                   ? 'Fetching'
-                  : error
+                  : error && !data
                     ? 'Feed Unavailable'
-                    : data?.fromCache
-                      ? `Cached · ${data.sourceLabel}`
-                      : `Live · ${data?.sourceLabel}`}
+                    : data?.isStaleFallback
+                      ? 'Cached Fallback · Live Unavailable'
+                      : data?.fromCache
+                        ? `Cached · ${data.sourceLabel}`
+                        : `Live · ${data?.sourceLabel}`}
               </span>
             </div>
             <p className="mt-1 font-mono text-xs text-[#77736C]">
@@ -185,6 +187,27 @@ export const LeetCode: React.FC = () => {
               Java · C++ STL · Python · DAA Patterns
             </p>
           </div>
+        </div>
+      )}
+
+      {/* Stale Cache Fallback Notice (Clearly distinguished from live metrics) */}
+      {data?.isStaleFallback && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-l-2 border-[#C66B38] bg-[#111111] px-4 py-3 text-xs text-[#B8B3AA]">
+          <span>
+            Displaying last verified snapshot from{' '}
+            <span className="font-mono text-[#F5F1E8]">
+              {new Date(data.fetchedAt).toLocaleString()}
+            </span>{' '}
+            ({data.fallbackReason || 'live API temporarily unavailable'}).
+          </span>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            disabled={loading}
+            className="font-mono text-[11px] text-[#C5A46D] underline underline-offset-4 hover:text-[#F5F1E8] disabled:opacity-50"
+          >
+            Retry Live Sync
+          </button>
         </div>
       )}
 
