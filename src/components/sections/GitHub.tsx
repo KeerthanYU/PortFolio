@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, ArrowUpRight, RefreshCw } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, Check, RefreshCw } from 'lucide-react';
 import { FaGithub } from 'react-icons/fa';
 import {
   Bar,
@@ -48,16 +48,57 @@ const formatDateShort = (iso: string) => {
   }
 };
 
+const formatTimestamp = (ms: number) => {
+  try {
+    return new Date(ms).toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  } catch {
+    return '';
+  }
+};
+
 export const GitHub: React.FC = () => {
-  const { data, loading, error, refresh } = useGitHub();
+  const {
+    data,
+    source,
+    lastUpdated,
+    fallbackReason,
+    loading,
+    isRefreshing,
+    refreshSucceeded,
+    error,
+    refresh,
+  } = useGitHub();
+
   const profileUrl = `https://github.com/${siteConfig.githubUsername}`;
 
   const weeks: ContributionDay[][] = [];
-  if (data?.contributions) {
+  if (data?.contributionWeeks && data.contributionWeeks.length > 0) {
+    for (const week of data.contributionWeeks) {
+      weeks.push(week.contributionDays);
+    }
+  } else if (data?.contributions) {
     for (let i = 0; i < data.contributions.length; i += 7) {
       weeks.push(data.contributions.slice(i, i + 7));
     }
   }
+
+  const statusLabel = isRefreshing
+    ? 'REFRESHING'
+    : loading && !data
+      ? 'SYNCING'
+      : source === 'live' && data
+        ? 'LIVE FEED'
+        : source === 'cached' && data
+          ? 'CACHED FEED'
+          : 'UNAVAILABLE';
+
+  const statusToneClass =
+    statusLabel === 'CACHED FEED' || statusLabel === 'UNAVAILABLE'
+      ? 'text-[#C66B38]'
+      : 'text-[#C5A46D]';
 
   return (
     <SectionWrapper id="github" atmosphere="graphite">
@@ -66,7 +107,7 @@ export const GitHub: React.FC = () => {
         eyebrow="Open Source & Repositories"
         title="Public repositories and commit rhythm."
         accentWord="commit rhythm"
-        description="Synchronized directly with GitHub REST endpoints with local response caching and explicit fallback handling when unauthenticated feeds are offline."
+        description="Synchronized through a server-authenticated GitHub GraphQL endpoint with complete repository pagination, 26-week contribution telemetry, and instant cache-bypassing refresh."
       />
 
       {/* Profile Header Line */}
@@ -92,15 +133,16 @@ export const GitHub: React.FC = () => {
               <h3 className="font-display text-xl font-medium text-[#F5F1E8]">
                 @{data?.profile.login ?? siteConfig.githubUsername}
               </h3>
-              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#C5A46D]">
-                {loading
-                  ? 'Syncing'
-                  : error
-                    ? 'Offline Fallback'
-                    : data?.fromCache
-                      ? 'Cached Feed'
-                      : 'Live API'}
+              <span
+                className={`font-mono text-[11px] uppercase tracking-[0.14em] transition-colors duration-200 ${statusToneClass}`}
+              >
+                {statusLabel}
               </span>
+              {lastUpdated && data && (
+                <span className="font-mono text-[10px] text-[#77736C]">
+                  · Updated {formatTimestamp(lastUpdated)}
+                </span>
+              )}
             </div>
             <p className="mt-1 text-xs text-[#B8B3AA] sm:text-sm">
               {data?.profile.bio ??
@@ -113,12 +155,26 @@ export const GitHub: React.FC = () => {
           <button
             type="button"
             onClick={() => void refresh()}
-            disabled={loading}
+            disabled={loading || isRefreshing}
             aria-label="Refresh GitHub data"
-            className="inline-flex items-center gap-1.5 rounded-[3px] border border-[rgba(245,241,232,0.18)] px-3.5 py-2 text-xs text-[#B8B3AA] transition-colors hover:border-[#C5A46D] hover:text-[#F5F1E8] disabled:opacity-45"
+            className="inline-flex items-center gap-1.5 rounded-[3px] border border-[rgba(245,241,232,0.18)] px-3.5 py-2 text-xs text-[#B8B3AA] transition-colors hover:border-[#C5A46D] hover:text-[#F5F1E8] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
-            <span>Refresh</span>
+            {isRefreshing ? (
+              <>
+                <RefreshCw size={12} className="animate-spin text-[#C5A46D]" />
+                <span>Refreshing...</span>
+              </>
+            ) : refreshSucceeded ? (
+              <>
+                <Check size={12} className="text-[#C5A46D]" />
+                <span className="text-[#F5F1E8]">Updated</span>
+              </>
+            ) : (
+              <>
+                <RefreshCw size={12} />
+                <span>Refresh</span>
+              </>
+            )}
           </button>
 
           <MagneticButton
@@ -134,6 +190,27 @@ export const GitHub: React.FC = () => {
         </div>
       </div>
 
+      {/* Cached Fallback Notice (Displayed only when live fetch failed and stored fallback is shown) */}
+      {source === 'cached' && data && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-l-2 border-[#C66B38] bg-[#111111] px-4 py-3 text-xs text-[#B8B3AA]">
+          <span>
+            Live GitHub sync unavailable ({fallbackReason || error || 'network failure'}). Showing cached snapshot from{' '}
+            <span className="font-mono text-[#F5F1E8]">
+              {lastUpdated ? new Date(lastUpdated).toLocaleString() : 'earlier session'}
+            </span>
+            .
+          </span>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            disabled={isRefreshing}
+            className="font-mono text-[11px] text-[#C5A46D] underline underline-offset-4 hover:text-[#F5F1E8] disabled:opacity-50"
+          >
+            Retry Live Sync
+          </button>
+        </div>
+      )}
+
       {/* Loading State */}
       {loading && !data && (
         <div className="grid grid-cols-2 border-y border-[rgba(245,241,232,0.12)] py-6 lg:grid-cols-4">
@@ -143,7 +220,7 @@ export const GitHub: React.FC = () => {
         </div>
       )}
 
-      {/* Offline / Rate-Limit Notice */}
+      {/* Unavailable State (No cached fallback available) */}
       {error && !data && (
         <div className="flex flex-col items-start justify-between gap-4 border-y border-[#C66B38]/40 bg-[#171717] p-5 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
@@ -157,15 +234,25 @@ export const GitHub: React.FC = () => {
               </p>
             </div>
           </div>
-          <a
-            href={profileUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="editorial-link-underline shrink-0 text-xs font-medium text-[#C5A46D]"
-          >
-            <span>Open GitHub</span>
-            <ArrowUpRight size={13} />
-          </a>
+          <div className="flex shrink-0 items-center gap-4">
+            <button
+              type="button"
+              onClick={() => void refresh()}
+              disabled={isRefreshing}
+              className="border border-[rgba(245,241,232,0.2)] px-3.5 py-1.5 text-xs text-[#F5F1E8] transition hover:border-[#C5A46D] hover:text-[#C5A46D]"
+            >
+              Retry
+            </button>
+            <a
+              href={profileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="editorial-link-underline text-xs font-medium text-[#C5A46D]"
+            >
+              <span>Open GitHub</span>
+              <ArrowUpRight size={13} />
+            </a>
+          </div>
         </div>
       )}
 
@@ -217,12 +304,12 @@ export const GitHub: React.FC = () => {
               </h4>
               <p className="mt-0.5 text-xs text-[#77736C]">
                 {data?.contributionsSource === 'live' && data.contributionsTotal !== null
-                  ? `${data.contributionsTotal.toLocaleString()} public contributions over the last year`
-                  : 'Public contribution calendar unavailable in current session'}
+                  ? `${data.contributionsTotal.toLocaleString()} contributions across the last 26 weeks`
+                  : 'Contribution calendar unavailable in current response'}
               </p>
             </div>
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#C5A46D]">
-              {data?.contributionsSource === 'live' ? 'Verified' : 'Unavailable'}
+              {data?.contributionsSource === 'live' ? 'GraphQL Calendar' : 'Unavailable'}
             </span>
           </div>
 
@@ -245,7 +332,7 @@ export const GitHub: React.FC = () => {
               </div>
 
               <div className="mt-4 flex items-center justify-between font-mono text-[10px] text-[#77736C]">
-                <span>26-week window</span>
+                <span>26-week UTC window</span>
                 <div className="flex items-center gap-1">
                   <span>Less</span>
                   {([0, 1, 2, 3, 4] as const).map((lvl) => (
@@ -271,7 +358,7 @@ export const GitHub: React.FC = () => {
               </div>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-[#77736C]">
-                  Public calendar feed could not be retrieved. Contribution numbers are omitted rather than fabricated.
+                  Contribution calendar could not be retrieved. Contribution numbers are omitted rather than fabricated.
                 </p>
                 <a
                   href={profileUrl}
@@ -292,7 +379,7 @@ export const GitHub: React.FC = () => {
               <h4 className="font-display text-base font-medium text-[#F5F1E8]">
                 Language Distribution
               </h4>
-              <p className="mt-0.5 text-xs text-[#77736C]">Across tagged public repositories</p>
+              <p className="mt-0.5 text-xs text-[#77736C]">Across owned public repositories</p>
             </div>
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#77736C]">
               Share %
@@ -348,8 +435,8 @@ export const GitHub: React.FC = () => {
         </div>
       </div>
 
-      {/* Latest Public Repositories Table */}
-      {data && data.repos.length > 0 && (
+      {/* Latest Six Non-Fork Public Repositories */}
+      {data && data.repos.length > 0 ? (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -362,7 +449,7 @@ export const GitHub: React.FC = () => {
               Latest Public Repositories
             </h4>
             <span className="font-mono text-[11px] text-[#77736C]">
-              {Math.min(6, data.repos.length)} of {data.repos.length} repositories
+              Latest {Math.min(6, data.repos.length)} non-fork · {data.profile.publicRepos} owned public
             </span>
           </div>
 
@@ -402,7 +489,11 @@ export const GitHub: React.FC = () => {
             ))}
           </div>
         </motion.div>
-      )}
+      ) : data && data.repos.length === 0 ? (
+        <div className="mt-10 border border-[rgba(245,241,232,0.12)] bg-[#080808] p-6 text-center text-xs text-[#77736C]">
+          No non-fork public repositories found for @{data.profile.login}.
+        </div>
+      ) : null}
     </SectionWrapper>
   );
 };

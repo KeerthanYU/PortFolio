@@ -42,11 +42,11 @@ npm run preview
 3. **Contact Form Integration (`.env`)**:
    - Copy `.env.example` to `.env` and configure **either** `VITE_FORMSPREE_ENDPOINT` **or** `VITE_EMAILJS_SERVICE_ID` + `VITE_EMAILJS_TEMPLATE_ID` + `VITE_EMAILJS_PUBLIC_KEY`.
    - When unconfigured, the form never fakes submission success and offers a prefilled `mailto:` draft fallback.
-4. **Live GitHub & LeetCode Feeds (`api/leetcode.ts`)**:
-   - LeetCode statistics are fetched server-side via the Vercel Serverless Function at `/api/leetcode?username=Keerthan_Y_U` (`api/leetcode.ts`), avoiding browser CORS failures and Heroku 503 downtime.
-   - The serverless endpoint queries LeetCode's GraphQL API first with strict timeouts and response validation, falls back server-side to `alfa-leetcode-api`, caches valid responses (`s-maxage=300, stale-while-revalidate=600`), and returns proper `4xx`/`5xx` JSON statuses (`Cache-Control: no-store`) when upstream data is unavailable.
-   - The frontend caches verified snapshots in `localStorage` and clearly distinguishes cached fallback data from live metrics if the upstream service is unreachable.
-   - Configured via `VITE_GITHUB_USERNAME` (default: `KeerthanYU`), `VITE_LEETCODE_USERNAME` (default: `Keerthan_Y_U`), and optional `VITE_LEETCODE_API_URL`.
+4. **Live GitHub & LeetCode Feeds (`api/github.ts` & `api/leetcode.ts`)**:
+   - **GitHub (`api/github.ts`)**: Fetches profile followers, paginated owned public repository star/fork aggregates (`first: 100` cursor loop), latest 6 non-fork public repositories sorted by `PUSHED_AT DESC`, and 26-week UTC `contributionsCollection` calendar via `https://api.github.com/graphql`.
+   - **GitHub Authentication (`GITHUB_TOKEN`)**: Add `GITHUB_TOKEN` in `.env.local` for local dev and in Vercel **Project Settings → Environment Variables** (Production & Preview), using a fine-grained personal access token with read-only public repository access (do not grant private repo permissions and never prefix with `VITE_`).
+   - **GitHub Caching & Instant Refresh**: Normal requests (`/api/github`) return `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`. Clicking **Refresh** clears client-side GitHub cache keys and calls `/api/github?refresh=true&_t=...` with `cache: 'no-store'` and CDN `no-store` headers. `LIVE FEED` is displayed only for validated fresh responses; `CACHED FEED` appears only when a genuine fetch failure falls back to stored data.
+   - **LeetCode (`api/leetcode.ts`)**: Fetches statistics server-side via `/api/leetcode?username=Keerthan_Y_U`, querying LeetCode's GraphQL API first with `alfa-leetcode-api` fallback and `s-maxage=300, stale-while-revalidate=600` caching.
 
 ## Deployment
 

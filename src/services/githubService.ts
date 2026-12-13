@@ -9,24 +9,21 @@ export interface GitHubUserProfile {
   publicRepos: number;
   followers: number;
   following: number;
-  location: string | null;
-  blog: string | null;
-  createdAt: string;
 }
 
 export interface GitHubRepo {
-  id: number;
+  id: string;
   name: string;
   description: string | null;
   htmlUrl: string;
   homepage: string | null;
   language: string | null;
+  languageColor: string | null;
   stargazersCount: number;
   forksCount: number;
   updatedAt: string;
   pushedAt: string;
   fork: boolean;
-  topics: string[];
 }
 
 export interface LanguageSlice {
@@ -42,6 +39,10 @@ export interface ContributionDay {
   level: 0 | 1 | 2 | 3 | 4;
 }
 
+export interface ContributionWeek {
+  contributionDays: ContributionDay[];
+}
+
 export interface GitHubDashboardData {
   profile: GitHubUserProfile;
   repos: GitHubRepo[];
@@ -49,218 +50,285 @@ export interface GitHubDashboardData {
   totalForks: number;
   languages: LanguageSlice[];
   contributions: ContributionDay[] | null;
+  contributionWeeks: ContributionWeek[] | null;
   contributionsTotal: number | null;
   contributionsSource: 'live' | 'unavailable';
+  contributionsRange?: {
+    from: string;
+    to: string;
+  };
   fetchedAt: number;
-  fromCache: boolean;
 }
 
-const CACHE_KEY_PREFIX = 'portfolio_github_cache_v1_';
-const CACHE_TTL_MS = 15 * 60 * 1000;
+export type GitHubDataSource = 'live' | 'cached';
 
-const LANGUAGE_COLORS: Record<string, string> = {
-  TypeScript: '#C5A46D',
-  JavaScript: '#D4B684',
-  Python: '#A7834E',
-  Java: '#C66B38',
-  'C++': '#B8B3AA',
-  C: '#77736C',
-  Dart: '#C5A46D',
-  HTML: '#C66B38',
-  CSS: '#A7834E',
-  Jupyter: '#C66B38',
-};
+export interface GitHubDashboardResult {
+  data: GitHubDashboardData;
+  source: GitHubDataSource;
+  fetchedAt: number;
+  lastUpdated: number;
+  fallbackReason?: string;
+}
 
-const pickLanguageColor = (lang: string): string => {
-  return LANGUAGE_COLORS[lang] ?? '#B8B3AA';
-};
+interface GitHubServerResponse {
+  ok?: boolean;
+  error?: string;
+  code?: string;
+  data?: Partial<GitHubDashboardData>;
+}
 
-const readCache = (username: string): GitHubDashboardData | null => {
+const CACHE_KEY_PREFIX = 'portfolio_github_cache_v2_';
+const LEGACY_CACHE_KEY_PREFIX = 'portfolio_github_cache_v1_';
+const DEFAULT_GITHUB_USERNAME = 'KeerthanYU';
+
+const inMemoryFallbackCache = new Map<string, GitHubDashboardData>();
+
+function isValidCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function isValidGitHubPayload(value: unknown): value is GitHubDashboardData {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Partial<GitHubDashboardData>;
+  if (!candidate.profile || typeof candidate.profile !== 'object') return false;
+
+  const p = candidate.profile as Partial<GitHubUserProfile>;
+  return (
+    typeof p.login === 'string' &&
+    p.login.length > 0 &&
+    isValidCount(p.publicRepos) &&
+    isValidCount(p.followers) &&
+    isValidCount(candidate.totalStars) &&
+    isValidCount(candidate.totalForks) &&
+    Array.isArray(candidate.repos) &&
+    Array.isArray(candidate.languages) &&
+    typeof candidate.fetchedAt === 'number' &&
+    Number.isFinite(candidate.fetchedAt)
+  );
+}
+
+function cacheKeyFor(username: string): string {
+  return `${CACHE_KEY_PREFIX}${username.toLowerCase()}`;
+}
+
+export function readStoredGitHubFallback(
+  username: string,
+  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null
+): GitHubDashboardData | null {
+  const mem = inMemoryFallbackCache.get(username.toLowerCase());
+  if (mem && isValidGitHubPayload(mem)) {
+    return mem;
+  }
+
+  if (!storage) return null;
   try {
-    const raw = localStorage.getItem(`${CACHE_KEY_PREFIX}${username.toLowerCase()}`);
+    const raw = storage.getItem(cacheKeyFor(username));
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as GitHubDashboardData;
-    if (Date.now() - parsed.fetchedAt > CACHE_TTL_MS) {
-      return null;
-    }
-    return { ...parsed, fromCache: true };
+    const parsed: unknown = JSON.parse(raw);
+    if (!isValidGitHubPayload(parsed)) return null;
+    inMemoryFallbackCache.set(username.toLowerCase(), parsed);
+    return parsed;
   } catch {
     return null;
   }
-};
+}
 
-const writeCache = (username: string, data: GitHubDashboardData): void => {
+export function writeStoredGitHubFallback(
+  username: string,
+  data: GitHubDashboardData,
+  storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null
+): void {
+  inMemoryFallbackCache.set(username.toLowerCase(), data);
+  if (!storage) return;
   try {
-    localStorage.setItem(`${CACHE_KEY_PREFIX}${username.toLowerCase()}`, JSON.stringify(data));
+    storage.setItem(cacheKeyFor(username), JSON.stringify(data));
   } catch {
     // Ignore storage quota errors cleanly
   }
-};
+}
 
-async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 8000): Promise<T> {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+function removeMatchingStorageKeys(storage: Storage | null): void {
+  if (!storage) return;
   try {
-    const response = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        Accept: 'application/vnd.github+json',
-      },
-    });
-    if (response.status === 403 && response.headers.get('X-RateLimit-Remaining') === '0') {
-      const resetEpoch = Number(response.headers.get('X-RateLimit-Reset') || '0');
-      const resetTime = resetEpoch ? new Date(resetEpoch * 1000).toLocaleTimeString() : 'shortly';
-      throw new Error(`GitHub API rate limit reached. Resets at ${resetTime}.`);
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i);
+      if (
+        k &&
+        (k.startsWith(CACHE_KEY_PREFIX) || k.startsWith(LEGACY_CACHE_KEY_PREFIX))
+      ) {
+        keysToRemove.push(k);
+      }
     }
-    if (!response.ok) {
-      throw new Error(`GitHub API returned status ${response.status}`);
-    }
-    return (await response.json()) as T;
-  } finally {
-    window.clearTimeout(timer);
-  }
-}
-
-interface RawGitHubUser {
-  login: string;
-  name: string | null;
-  bio: string | null;
-  avatar_url: string;
-  html_url: string;
-  public_repos: number;
-  followers: number;
-  following: number;
-  location: string | null;
-  blog: string | null;
-  created_at: string;
-}
-
-interface RawGitHubRepo {
-  id: number;
-  name: string;
-  description: string | null;
-  html_url: string;
-  homepage: string | null;
-  language: string | null;
-  stargazers_count: number;
-  forks_count: number;
-  updated_at: string;
-  pushed_at: string;
-  fork: boolean;
-  topics?: string[];
-}
-
-interface RawContributionsResponse {
-  total?: Record<string, number>;
-  contributions?: Array<{
-    date: string;
-    count: number;
-    level: 0 | 1 | 2 | 3 | 4;
-  }>;
-}
-
-export async function fetchGitHubDashboard(forceRefresh = false): Promise<GitHubDashboardData> {
-  const username = siteConfig.githubUsername;
-  if (!forceRefresh) {
-    const cached = readCache(username);
-    if (cached) return cached;
-  }
-
-  const [rawUser, rawRepos] = await Promise.all([
-    fetchJsonWithTimeout<RawGitHubUser>(`https://api.github.com/users/${encodeURIComponent(username)}`),
-    fetchJsonWithTimeout<RawGitHubRepo[]>(
-      `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=100`
-    ),
-  ]);
-
-  let contributions: ContributionDay[] | null = null;
-  let contributionsTotal: number | null = null;
-  let contributionsSource: 'live' | 'unavailable' = 'unavailable';
-
-  try {
-    const contribRes = await fetchJsonWithTimeout<RawContributionsResponse>(
-      `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=last`,
-      6500
-    );
-    if (Array.isArray(contribRes.contributions) && contribRes.contributions.length > 0) {
-      contributions = contribRes.contributions.slice(-182); // Last ~26 weeks for crisp layout density
-      contributionsTotal =
-        contribRes.total?.lastYear ??
-        contribRes.contributions.reduce((acc, day) => acc + day.count, 0);
-      contributionsSource = 'live';
+    for (const k of keysToRemove) {
+      storage.removeItem(k);
     }
   } catch {
-    contributions = null;
-    contributionsTotal = null;
-    contributionsSource = 'unavailable';
+    // Ignore storage access errors
+  }
+}
+
+export interface ClearCacheOptions {
+  localStorageImpl?: Storage | null;
+  sessionStorageImpl?: Storage | null;
+}
+
+export function clearGitHubCache(
+  username: string = siteConfig.githubUsername,
+  options: ClearCacheOptions = {}
+): void {
+  inMemoryFallbackCache.delete(username.toLowerCase());
+  inMemoryFallbackCache.clear();
+
+  const ls =
+    options.localStorageImpl !== undefined
+      ? options.localStorageImpl
+      : typeof localStorage !== 'undefined'
+        ? localStorage
+        : null;
+  const ss =
+    options.sessionStorageImpl !== undefined
+      ? options.sessionStorageImpl
+      : typeof sessionStorage !== 'undefined'
+        ? sessionStorage
+        : null;
+
+  removeMatchingStorageKeys(ls);
+  removeMatchingStorageKeys(ss);
+}
+
+export function buildGitHubEndpointUrl(
+  username: string,
+  refresh: boolean,
+  timestampMs: number
+): string {
+  const params = new URLSearchParams();
+  if (username && username !== DEFAULT_GITHUB_USERNAME) {
+    params.set('username', username);
+  }
+  if (refresh) {
+    params.set('refresh', 'true');
+    params.set('_t', String(timestampMs));
+  }
+  const qs = params.toString();
+  return qs ? `/api/github?${qs}` : '/api/github';
+}
+
+function validateServerResponse(payload: GitHubServerResponse): GitHubDashboardData {
+  if (!payload || payload.ok !== true || !payload.data) {
+    throw new Error(payload?.error || 'GitHub API did not return valid data.');
+  }
+  if (!isValidGitHubPayload(payload.data)) {
+    throw new Error('GitHub API returned an incomplete or malformed payload.');
+  }
+  return payload.data;
+}
+
+export interface FetchGitHubOptions {
+  refresh?: boolean;
+  username?: string;
+  fetchImpl?: typeof fetch;
+  localStorageImpl?: Storage | null;
+  sessionStorageImpl?: Storage | null;
+  timeoutMs?: number;
+  now?: () => number;
+}
+
+export async function fetchGitHubDashboard(
+  options: FetchGitHubOptions = {}
+): Promise<GitHubDashboardResult> {
+  const username = options.username ?? siteConfig.githubUsername;
+  const refresh = options.refresh ?? false;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const localStorageImpl =
+    options.localStorageImpl !== undefined
+      ? options.localStorageImpl
+      : typeof localStorage !== 'undefined'
+        ? localStorage
+        : null;
+  const sessionStorageImpl =
+    options.sessionStorageImpl !== undefined
+      ? options.sessionStorageImpl
+      : typeof sessionStorage !== 'undefined'
+        ? sessionStorage
+        : null;
+  const timeoutMs = options.timeoutMs ?? 12000;
+  const now = options.now ?? (() => Date.now());
+
+  if (refresh) {
+    clearGitHubCache(username, { localStorageImpl, sessionStorageImpl });
   }
 
-  const repos: GitHubRepo[] = rawRepos.map((repo) => ({
-    id: repo.id,
-    name: repo.name,
-    description: repo.description,
-    htmlUrl: repo.html_url,
-    homepage: repo.homepage,
-    language: repo.language,
-    stargazersCount: repo.stargazers_count,
-    forksCount: repo.forks_count,
-    updatedAt: repo.updated_at,
-    pushedAt: repo.pushed_at,
-    fork: repo.fork,
-    topics: repo.topics ?? [],
-  }));
+  const endpoint = buildGitHubEndpointUrl(username, refresh, now());
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-  const ownedRepos = repos.filter((r) => !r.fork);
-  const totalStars = repos.reduce((sum, r) => sum + r.stargazersCount, 0);
-  const totalForks = repos.reduce((sum, r) => sum + r.forksCount, 0);
+  try {
+    const requestInit: RequestInit = refresh
+      ? {
+          method: 'GET',
+          cache: 'no-store',
+          headers: {
+            Accept: 'application/json',
+            'Cache-Control': 'no-cache',
+            Pragma: 'no-cache',
+          },
+          signal: controller.signal,
+        }
+      : {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+          },
+          signal: controller.signal,
+        };
 
-  const languageCounts = new Map<string, number>();
-  for (const repo of ownedRepos.length > 0 ? ownedRepos : repos) {
-    if (repo.language) {
-      languageCounts.set(repo.language, (languageCounts.get(repo.language) ?? 0) + 1);
+    const response = await fetchImpl(endpoint, requestInit);
+    const rawText = await response.text();
+
+    let parsed: GitHubServerResponse;
+    try {
+      parsed = JSON.parse(rawText) as GitHubServerResponse;
+    } catch {
+      throw new Error(`Invalid JSON from GitHub API (HTTP ${response.status}).`);
     }
+
+    if (!response.ok) {
+      throw new Error(parsed?.error || `GitHub API returned HTTP ${response.status}.`);
+    }
+
+    const validated = validateServerResponse(parsed);
+    writeStoredGitHubFallback(username, validated, localStorageImpl);
+
+    return {
+      data: validated,
+      source: 'live',
+      fetchedAt: validated.fetchedAt,
+      lastUpdated: validated.fetchedAt,
+    };
+  } catch (err) {
+    const failureMessage =
+      err instanceof Error && err.name === 'AbortError'
+        ? 'GitHub API request timed out.'
+        : err instanceof Error
+          ? err.message
+          : 'Unable to reach GitHub API.';
+
+    if (!refresh) {
+      const storedFallback = readStoredGitHubFallback(username, localStorageImpl);
+      if (storedFallback) {
+        return {
+          data: storedFallback,
+          source: 'cached',
+          fetchedAt: storedFallback.fetchedAt,
+          lastUpdated: storedFallback.fetchedAt,
+          fallbackReason: failureMessage,
+        };
+      }
+    }
+
+    throw new Error(failureMessage);
+  } finally {
+    clearTimeout(timer);
   }
-
-  const totalTaggedRepos = Array.from(languageCounts.values()).reduce((sum, c) => sum + c, 0) || 1;
-  const languages: LanguageSlice[] = Array.from(languageCounts.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([language, count]) => ({
-      language,
-      count,
-      percentage: Math.round((count / totalTaggedRepos) * 100),
-      color: pickLanguageColor(language),
-    }));
-
-  const latestSortedRepos = [...repos].sort(
-    (a, b) => new Date(b.pushedAt).getTime() - new Date(a.pushedAt).getTime()
-  );
-
-  const result: GitHubDashboardData = {
-    profile: {
-      login: rawUser.login,
-      name: rawUser.name,
-      bio: rawUser.bio,
-      avatarUrl: rawUser.avatar_url,
-      htmlUrl: rawUser.html_url,
-      publicRepos: rawUser.public_repos,
-      followers: rawUser.followers,
-      following: rawUser.following,
-      location: rawUser.location,
-      blog: rawUser.blog,
-      createdAt: rawUser.created_at,
-    },
-    repos: latestSortedRepos,
-    totalStars,
-    totalForks,
-    languages,
-    contributions,
-    contributionsTotal,
-    contributionsSource,
-    fetchedAt: Date.now(),
-    fromCache: false,
-  };
-
-  writeCache(username, result);
-  return result;
 }
