@@ -13,6 +13,7 @@ const TOTAL_INTRO_SECONDS = 8.0;
 interface PortfolioIntroProps {
   capabilities: DeviceCapabilities;
   onComplete: () => void;
+  showDebugHud?: boolean;
 }
 
 class IntroSoundEngine {
@@ -33,7 +34,6 @@ class IntroSoundEngine {
       this.masterGain.gain.setValueAtTime(0.18, this.ctx.currentTime);
       this.masterGain.connect(this.ctx.destination);
 
-      // Subtle low-frequency atmospheric rumble
       this.droneOsc = this.ctx.createOscillator();
       const droneGain = this.ctx.createGain();
       this.droneOsc.type = 'sine';
@@ -67,11 +67,10 @@ class IntroSoundEngine {
         osc.start(now + offset);
         osc.stop(now + offset + 0.22);
       };
-      // Lub-dub impact
       pulse(0, 74, 0.55);
       pulse(0.16, 60, 0.36);
     } catch {
-      // Ignore audio scheduling errors
+      // Ignore audio errors
     }
   }
 
@@ -111,20 +110,31 @@ class IntroSoundEngine {
 export const PortfolioIntro: React.FC<PortfolioIntroProps> = ({
   capabilities,
   onComplete,
+  showDebugHud = false,
 }) => {
   const timelineRef = useRef<number>(0);
   const soundEngineRef = useRef<IntroSoundEngine | null>(null);
   const finishedRef = useRef<boolean>(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [stage, setStage] = useState<
     'darkness' | 'ignition' | 'heartbeat' | 'reveal' | 'transition'
   >('darkness');
   const [flashActive, setFlashActive] = useState<'none' | 'ignition' | 'reveal'>('none');
+  const [debugInfo, setDebugInfo] = useState({
+    elapsed: 0,
+    webglStatus: capabilities.supportsWebGL ? 'Initializing WebGL...' : 'Canvas2D Fallback',
+    skipped: false,
+  });
 
-  const completeIntro = useCallback(() => {
+  const completeIntro = useCallback((wasSkipped = false) => {
     if (finishedRef.current) return;
     finishedRef.current = true;
+    if (wasSkipped) {
+      setDebugInfo((prev) => ({ ...prev, skipped: true }));
+    }
     try {
       sessionStorage.setItem(INTRO_SESSION_KEY, 'true');
     } catch {
@@ -132,8 +142,8 @@ export const PortfolioIntro: React.FC<PortfolioIntroProps> = ({
     }
     soundEngineRef.current?.stop();
     document.body.style.overflow = '';
-    onComplete();
-  }, [onComplete]);
+    onCompleteRef.current();
+  }, []);
 
   const handleToggleAudio = () => {
     if (!audioEnabled) {
@@ -152,7 +162,7 @@ export const PortfolioIntro: React.FC<PortfolioIntroProps> = ({
     document.body.style.overflow = 'hidden';
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        completeIntro();
+        completeIntro(true);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -162,6 +172,7 @@ export const PortfolioIntro: React.FC<PortfolioIntroProps> = ({
     };
   }, [completeIntro]);
 
+  // Deterministic timeline loop independent of React re-renders
   useEffect(() => {
     let rafId = 0;
     const startTs = performance.now();
@@ -171,19 +182,22 @@ export const PortfolioIntro: React.FC<PortfolioIntroProps> = ({
     let firedHeartbeat2 = false;
     let firedRevealFlash = false;
     let firedFinalPulse = false;
-    let currentStage: typeof stage = 'darkness';
+    let currentStage: 'darkness' | 'ignition' | 'heartbeat' | 'reveal' | 'transition' =
+      'darkness';
+    let lastDebugUpdate = 0;
 
     const tick = (nowTs: number) => {
+      if (finishedRef.current) return;
       const elapsed = (nowTs - startTs) / 1000;
       timelineRef.current = elapsed;
 
       if (elapsed >= 7.0 && currentStage !== 'transition') {
         currentStage = 'transition';
         setStage('transition');
-      } else if (elapsed >= 5.05 && elapsed < 7.0 && currentStage !== 'reveal') {
+      } else if (elapsed >= 5.0 && elapsed < 7.0 && currentStage !== 'reveal') {
         currentStage = 'reveal';
         setStage('reveal');
-      } else if (elapsed >= 3.0 && elapsed < 5.05 && currentStage !== 'heartbeat') {
+      } else if (elapsed >= 3.0 && elapsed < 5.0 && currentStage !== 'heartbeat') {
         currentStage = 'heartbeat';
         setStage('heartbeat');
       } else if (elapsed >= 1.5 && elapsed < 3.0 && currentStage !== 'ignition') {
@@ -193,9 +207,14 @@ export const PortfolioIntro: React.FC<PortfolioIntroProps> = ({
 
       if (!firedIgnitionFlash && elapsed >= 2.13) {
         firedIgnitionFlash = true;
-        setFlashActive('ignition');
+        if (!capabilities.prefersReducedMotion) {
+          setFlashActive('ignition');
+          window.setTimeout(
+            () => setFlashActive((prev) => (prev === 'ignition' ? 'none' : prev)),
+            260
+          );
+        }
         soundEngineRef.current?.triggerIgnition();
-        window.setTimeout(() => setFlashActive((prev) => (prev === 'ignition' ? 'none' : prev)), 260);
       }
 
       if (!firedHeartbeat1 && elapsed >= 3.35) {
@@ -210,9 +229,14 @@ export const PortfolioIntro: React.FC<PortfolioIntroProps> = ({
 
       if (!firedRevealFlash && elapsed >= 5.02) {
         firedRevealFlash = true;
-        setFlashActive('reveal');
+        if (!capabilities.prefersReducedMotion) {
+          setFlashActive('reveal');
+          window.setTimeout(
+            () => setFlashActive((prev) => (prev === 'reveal' ? 'none' : prev)),
+            280
+          );
+        }
         soundEngineRef.current?.triggerHeartbeat();
-        window.setTimeout(() => setFlashActive((prev) => (prev === 'reveal' ? 'none' : prev)), 280);
       }
 
       if (!firedFinalPulse && elapsed >= 7.02) {
@@ -220,8 +244,13 @@ export const PortfolioIntro: React.FC<PortfolioIntroProps> = ({
         soundEngineRef.current?.triggerHeartbeat();
       }
 
+      if (showDebugHud && nowTs - lastDebugUpdate > 80) {
+        lastDebugUpdate = nowTs;
+        setDebugInfo((prev) => ({ ...prev, elapsed }));
+      }
+
       if (elapsed >= TOTAL_INTRO_SECONDS) {
-        completeIntro();
+        completeIntro(false);
         return;
       }
 
@@ -234,7 +263,7 @@ export const PortfolioIntro: React.FC<PortfolioIntroProps> = ({
       cancelAnimationFrame(rafId);
       soundEngineRef.current?.stop();
     };
-  }, [completeIntro]);
+  }, [completeIntro, capabilities.prefersReducedMotion, showDebugHud]);
 
   const showNameReveal = stage === 'reveal' || stage === 'transition';
   const isTransitioningOut = stage === 'transition';
@@ -246,61 +275,88 @@ export const PortfolioIntro: React.FC<PortfolioIntroProps> = ({
       initial={{ opacity: 1 }}
       animate={
         isTransitioningOut
-          ? { opacity: 0, scale: 1.03 }
+          ? { opacity: 0, scale: capabilities.prefersReducedMotion ? 1 : 1.03 }
           : { opacity: 1, scale: 1 }
       }
-      transition={{ duration: 0.75, delay: isTransitioningOut ? 0.25 : 0, ease: [0.22, 1, 0.36, 1] }}
+      transition={{
+        duration: 0.75,
+        delay: isTransitioningOut ? 0.25 : 0,
+        ease: [0.22, 1, 0.36, 1],
+      }}
       className="intro-stage"
     >
-      {/* 3D Reflective Obsidian Studio & Energy Core (with clean fallback if WebGL unavailable) */}
+      {/* Layer 0: 3D Reflective Obsidian Studio & Energy Core */}
       {capabilities.supportsWebGL && (
         <EnergyEffects
           timelineRef={timelineRef}
           isMobile={capabilities.isMobile}
+          reducedMotion={capabilities.prefersReducedMotion}
+          onStatusChange={(status) =>
+            setDebugInfo((prev) => ({ ...prev, webglStatus: status }))
+          }
         />
       )}
 
-      {/* Scene 1: Edge Cool Electric-Blue Rim Light & Volumetric Smoke */}
+      {/* Layer 10: Edge Cool Electric-Blue Rim Light & Volumetric Smoke */}
       <motion.div
         aria-hidden="true"
         initial={{ opacity: 0 }}
-        animate={{ opacity: stage === 'darkness' ? 0.55 : 0.85 }}
-        transition={{ duration: 1.4 }}
-        className="pointer-events-none absolute inset-0"
+        animate={{ opacity: stage === 'darkness' ? 0.65 : 0.92 }}
+        transition={{ duration: 1.2 }}
+        className="pointer-events-none absolute inset-0 z-10"
       >
         <div className="intro-blue-rim-left absolute top-0 bottom-0 left-0 w-1/3" />
         <div className="intro-blue-rim-right absolute top-0 right-0 bottom-0 w-1/3" />
         <div className="intro-volumetric-haze absolute inset-0" />
       </motion.div>
 
-      {/* Scene 2 -> 5: 60 FPS ECG Heartbeat Firing -> Circular Energy Ring -> Dissolve */}
+      {/* Layer 20: 60 FPS Canvas ECG Waveform, Sparks, Shockwaves & Floor Reflection */}
       <HeartbeatAnimation
         timelineRef={timelineRef}
         isMobile={capabilities.isMobile}
+        reducedMotion={capabilities.prefersReducedMotion}
       />
 
-      {/* Brief Controlled Ignition / Name-Reveal Flash & Directional Streak */}
+      {/* Layer 20: Brief Controlled Ignition / Name-Reveal Flash & Directional Streak */}
       <motion.div
         aria-hidden="true"
         initial={{ opacity: 0 }}
-        animate={{ opacity: flashActive === 'none' ? 0 : flashActive === 'ignition' ? 0.75 : 0.6 }}
+        animate={{
+          opacity: flashActive === 'none' ? 0 : flashActive === 'ignition' ? 0.85 : 0.65,
+        }}
         transition={{ duration: 0.14 }}
-        className="intro-ignition-flash pointer-events-none absolute inset-0"
+        className="intro-ignition-flash pointer-events-none absolute inset-0 z-20"
       />
       <motion.div
         aria-hidden="true"
         initial={{ opacity: 0, scaleX: 0.2 }}
         animate={
           flashActive === 'ignition'
-            ? { opacity: 0.85, scaleX: 1 }
+            ? { opacity: 0.9, scaleX: 1 }
             : { opacity: 0, scaleX: 1.25 }
         }
         transition={{ duration: 0.24, ease: 'easeOut' }}
-        className="intro-light-streak pointer-events-none absolute top-[48%] right-0 left-0 mx-auto h-[2px] w-[72vw] -translate-y-1/2"
+        className="intro-light-streak pointer-events-none absolute top-[47%] right-0 left-0 z-20 mx-auto h-[2px] w-[76vw] -translate-y-1/2"
       />
 
-      {/* Top-Right Minimal Controls: Optional Sound Toggle + Skip Intro */}
-      <div className="absolute top-5 right-5 z-30 flex items-center gap-3 sm:top-7 sm:right-8">
+      {/* Temporary Debug HUD (visible only when showDebugHud is enabled during verification) */}
+      {showDebugHud && (
+        <div
+          data-testid="intro-debug-hud"
+          className="fixed top-5 left-5 z-40 rounded-[4px] border border-[#C5A46D]/50 bg-[#080808]/90 px-3.5 py-2.5 font-mono text-[11px] leading-relaxed text-[#F5F1E8] backdrop-blur-md"
+        >
+          <p className="text-[#C5A46D]">INTRO DEBUG HUD</p>
+          <p>Mounted: YES</p>
+          <p>Scene: {stage.toUpperCase()}</p>
+          <p>Timeline: {debugInfo.elapsed.toFixed(2)}s / {TOTAL_INTRO_SECONDS.toFixed(2)}s</p>
+          <p>Renderer: {debugInfo.webglStatus}</p>
+          <p>Motion: {capabilities.prefersReducedMotion ? 'REDUCED' : 'FULL'}</p>
+          <p>Skipped: {debugInfo.skipped ? 'YES' : 'NO'}</p>
+        </div>
+      )}
+
+      {/* Layer 40: Top-Right Minimal Controls */}
+      <div className="absolute top-5 right-5 z-40 flex items-center gap-3 sm:top-7 sm:right-8">
         <button
           type="button"
           onClick={handleToggleAudio}
@@ -314,7 +370,8 @@ export const PortfolioIntro: React.FC<PortfolioIntroProps> = ({
 
         <button
           type="button"
-          onClick={completeIntro}
+          data-testid="skip-intro-btn"
+          onClick={() => completeIntro(true)}
           className="group inline-flex items-center gap-1.5 rounded-[3px] border border-[rgba(245,241,232,0.22)] bg-[#080808]/80 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F5F1E8] backdrop-blur-md transition-colors hover:border-[#C5A46D] hover:text-[#C5A46D]"
         >
           <span>Skip Intro</span>
@@ -325,50 +382,52 @@ export const PortfolioIntro: React.FC<PortfolioIntroProps> = ({
         </button>
       </div>
 
-      {/* Scene 4: Centered Editorial Name Reveal (Framing Clear of Sparks/Glare) */}
-      <div className="pointer-events-none relative z-20 flex h-full w-full flex-col items-center justify-center px-6 text-center">
+      {/* Layer 30: Centered Editorial Name Reveal */}
+      <div className="pointer-events-none relative z-30 flex h-full w-full flex-col items-center justify-center px-6 text-center">
         {showNameReveal && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
+            initial={{ opacity: 0, scale: capabilities.prefersReducedMotion ? 1 : 0.96 }}
             animate={
               isTransitioningOut
-                ? { opacity: 0, scale: 1.05 }
+                ? { opacity: 0, scale: capabilities.prefersReducedMotion ? 1 : 1.05 }
                 : { opacity: 1, scale: 1 }
             }
-            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
             className="flex flex-col items-center"
           >
-            {/* Upper champagne-gold rule */}
             <motion.div
               initial={{ scaleX: 0, opacity: 0 }}
-              animate={{ scaleX: 1, opacity: 0.7 }}
-              transition={{ duration: 0.65, delay: 0.1 }}
+              animate={{ scaleX: 1, opacity: 0.75 }}
+              transition={{ duration: 0.55, delay: 0.08 }}
               className="intro-gold-rule mb-5 h-px w-28 sm:w-40"
             />
 
             <motion.h1
-              initial={{ opacity: 0, letterSpacing: '0.38em', y: 8 }}
+              initial={{
+                opacity: 0,
+                letterSpacing: capabilities.prefersReducedMotion ? '0.24em' : '0.38em',
+                y: capabilities.prefersReducedMotion ? 0 : 8,
+              }}
               animate={{ opacity: 1, letterSpacing: '0.24em', y: 0 }}
-              transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
               className="intro-name-typography font-display text-3xl font-medium uppercase sm:text-5xl md:text-6xl lg:text-[4.25rem]"
             >
               KEERTHAN Y U
             </motion.h1>
 
             <motion.p
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: capabilities.prefersReducedMotion ? 0 : 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.75, delay: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.65, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
               className="mt-5 font-mono text-[11px] uppercase tracking-[0.26em] text-[#C5A46D] sm:text-xs"
             >
               SOFTWARE ENGINEER | AI/ML DEVELOPER
             </motion.p>
 
-            {/* Lower champagne-gold rule */}
             <motion.div
               initial={{ scaleX: 0, opacity: 0 }}
-              animate={{ scaleX: 1, opacity: 0.55 }}
-              transition={{ duration: 0.65, delay: 0.5 }}
+              animate={{ scaleX: 1, opacity: 0.6 }}
+              transition={{ duration: 0.55, delay: 0.42 }}
               className="intro-gold-rule mt-5 h-px w-20 sm:w-28"
             />
           </motion.div>
