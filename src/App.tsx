@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import Lenis from 'lenis';
 import { Navbar, NAV_ITEMS } from '@/components/layout/Navbar';
@@ -13,8 +13,15 @@ import { LeetCode } from '@/components/sections/LeetCode';
 import { Contact } from '@/components/sections/Contact';
 import { ResumeModal } from '@/components/ui/ResumeModal';
 import { BackToTop } from '@/components/ui/BackToTop';
+import { INTRO_SESSION_KEY } from '@/components/intro/introConstants';
 import { useScrollProgress } from '@/hooks/useScrollProgress';
 import { useDeviceCapabilities } from '@/hooks/useDeviceCapabilities';
+
+const PortfolioIntro = lazy(() =>
+  import('@/components/intro/PortfolioIntro').then((mod) => ({
+    default: mod.PortfolioIntro,
+  }))
+);
 
 const SECTION_IDS = NAV_ITEMS.map((item) => item.id);
 
@@ -23,6 +30,23 @@ export const App: React.FC = () => {
   const { progress, scrolled, activeSection, lockActiveSection } = useScrollProgress(SECTION_IDS);
   const lenisRef = useRef<Lenis | null>(null);
   const [resumeOpen, setResumeOpen] = useState(false);
+  const [showIntro, setShowIntro] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return false;
+    }
+    try {
+      return sessionStorage.getItem(INTRO_SESSION_KEY) !== 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    if (capabilities.prefersReducedMotion && showIntro) {
+      setShowIntro(false);
+    }
+  }, [capabilities.prefersReducedMotion, showIntro]);
 
   // Smooth scrolling with Lenis (disabled cleanly under prefers-reduced-motion)
   useEffect(() => {
@@ -112,6 +136,15 @@ export const App: React.FC = () => {
           open={resumeOpen}
           onClose={() => setResumeOpen(false)}
         />
+
+        {showIntro && (
+          <Suspense fallback={<div aria-hidden="true" className="fixed inset-0 z-[60] bg-[#030303]" />}>
+            <PortfolioIntro
+              capabilities={capabilities}
+              onComplete={() => setShowIntro(false)}
+            />
+          </Suspense>
+        )}
       </div>
     </MotionConfig>
   );
