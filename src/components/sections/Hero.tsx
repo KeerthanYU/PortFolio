@@ -13,6 +13,7 @@ const HeroScene = lazy(() =>
 interface HeroProps {
   capabilities: DeviceCapabilities;
   scrollProgress: number;
+  deferScene?: boolean;
   onExploreProjects: () => void;
   onOpenResume: () => void;
 }
@@ -20,6 +21,7 @@ interface HeroProps {
 export const Hero: React.FC<HeroProps> = ({
   capabilities,
   scrollProgress,
+  deferScene = false,
   onExploreProjects,
   onOpenResume,
 }) => {
@@ -35,14 +37,16 @@ export const Hero: React.FC<HeroProps> = ({
       />
 
       {/* Restrained Architectural 3D Black & Champagne-Gold Sculpture */}
-      <Suspense fallback={null}>
-        <HeroScene
-          isMobile={capabilities.isMobile}
-          reducedMotion={capabilities.prefersReducedMotion}
-          supportsWebGL={capabilities.supportsWebGL}
-          scrollProgress={scrollProgress}
-        />
-      </Suspense>
+      {!deferScene && (
+        <Suspense fallback={null}>
+          <HeroScene
+            isMobile={capabilities.isMobile}
+            reducedMotion={capabilities.prefersReducedMotion}
+            supportsWebGL={capabilities.supportsWebGL}
+            scrollProgress={scrollProgress}
+          />
+        </Suspense>
+      )}
 
       {/* Main Swiss Editorial Container (1240px) */}
       <div className="relative z-10 mx-auto w-full max-w-[1240px] px-6 sm:px-8 lg:px-12">

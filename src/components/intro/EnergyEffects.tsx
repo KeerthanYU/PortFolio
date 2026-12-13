@@ -19,12 +19,12 @@ const dustVertexShader = /* glsl */ `
 
   void main() {
     vec3 p = position;
-    p.y += sin(uTime * 0.45 + aPhase) * 0.12;
-    p.x += cos(uTime * 0.35 + aPhase * 1.4) * 0.10;
+    p.y += sin(uTime * 0.42 + aPhase) * 0.11;
+    p.x += cos(uTime * 0.32 + aPhase * 1.4) * 0.09;
     vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mvPos;
     gl_PointSize = aSize * uPixelRatio * (14.0 / max(-mvPos.z, 1.0));
-    vAlpha = clamp(0.2 + 0.3 * sin(uTime * 0.9 + aPhase), 0.06, 0.48);
+    vAlpha = clamp(0.18 + 0.28 * sin(uTime * 0.85 + aPhase), 0.05, 0.44);
   }
 `;
 
@@ -34,7 +34,7 @@ const dustFragmentShader = /* glsl */ `
     float d = length(gl_PointCoord - vec2(0.5));
     if (d > 0.5) discard;
     float soft = pow(1.0 - d * 2.0, 2.4);
-    gl_FragColor = vec4(0.72, 0.84, 1.0, soft * vAlpha);
+    gl_FragColor = vec4(0.90, 0.79, 0.54, soft * vAlpha);
   }
 `;
 
@@ -52,8 +52,8 @@ const emberVertexShader = /* glsl */ `
     vec3 pos = position;
 
     if (uBurstProgress > 0.0 && uDissolveProgress <= 0.0) {
-      pos += aVelocity * uBurstProgress * 4.2;
-      pos.y -= 0.4 * uBurstProgress * uBurstProgress;
+      pos += aVelocity * uBurstProgress * 4.0;
+      pos.y -= 0.32 * uBurstProgress * uBurstProgress;
     }
 
     if (uConvergeProgress > 0.0 && uDissolveProgress <= 0.0) {
@@ -63,16 +63,16 @@ const emberVertexShader = /* glsl */ `
     if (uDissolveProgress > 0.0) {
       float angle = aSeed * 6.2831853;
       vec3 ringOrigin = vec3(cos(angle) * 1.72, 0.55 + sin(angle) * 1.72, 0.0);
-      vec3 outward = normalize(vec3(cos(angle), sin(angle) * 0.85, (aSeed - 0.5) * 1.3));
-      pos = ringOrigin + outward * (uDissolveProgress * (2.8 + fract(aSeed * 7.13) * 3.8));
+      vec3 outward = normalize(vec3(cos(angle), sin(angle) * 0.85, (aSeed - 0.5) * 1.25));
+      pos = ringOrigin + outward * (uDissolveProgress * (2.6 + fract(aSeed * 7.13) * 3.4));
     }
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPos;
-    gl_PointSize = (2.4 + fract(aSeed * 13.7) * 2.8) * uPixelRatio * (13.0 / max(-mvPos.z, 1.0));
+    gl_PointSize = (2.2 + fract(aSeed * 13.7) * 2.6) * uPixelRatio * (13.0 / max(-mvPos.z, 1.0));
 
-    float burstAlpha = uBurstProgress > 0.0 ? (1.0 - smoothstep(0.38, 1.0, uBurstProgress)) : 0.0;
-    float dissolveAlpha = uDissolveProgress > 0.0 ? (1.0 - smoothstep(0.25, 1.0, uDissolveProgress)) : 0.0;
+    float burstAlpha = uBurstProgress > 0.0 ? (1.0 - smoothstep(0.35, 1.0, uBurstProgress)) : 0.0;
+    float dissolveAlpha = uDissolveProgress > 0.0 ? (1.0 - smoothstep(0.22, 1.0, uDissolveProgress)) : 0.0;
 
     vAlpha = max(burstAlpha, dissolveAlpha);
     vColorMix = fract(aSeed * 17.3);
@@ -88,9 +88,11 @@ const emberFragmentShader = /* glsl */ `
     float d = length(gl_PointCoord - vec2(0.5));
     if (d > 0.5) discard;
     float core = pow(1.0 - d * 2.0, 2.0);
-    vec3 crimson = vec3(1.0, 0.16, 0.24);
-    vec3 gold = vec3(0.95, 0.76, 0.45);
-    vec3 col = mix(crimson, gold, step(0.76, vColorMix));
+    vec3 champagne = vec3(0.90, 0.79, 0.54);
+    vec3 ivory = vec3(0.98, 0.95, 0.88);
+    vec3 bronze = vec3(0.78, 0.42, 0.22);
+    vec3 col = mix(champagne, ivory, smoothstep(0.25, 0.65, vColorMix));
+    col = mix(col, bronze, step(0.84, vColorMix));
     gl_FragColor = vec4(col, core * vAlpha);
   }
 `;
@@ -114,14 +116,14 @@ const StudioSceneContent: React.FC<{
   const ringRef = useRef<THREE.Mesh>(null);
   const reflectedRingRef = useRef<THREE.Mesh>(null);
   const outerRingRef = useRef<THREE.Mesh>(null);
-  const blueRimLeftRef = useRef<THREE.SpotLight>(null);
-  const blueRimRightRef = useRef<THREE.SpotLight>(null);
+  const goldRimLeftRef = useRef<THREE.SpotLight>(null);
+  const goldRimRightRef = useRef<THREE.SpotLight>(null);
 
   const dustMatRef = useRef<THREE.ShaderMaterial>(null);
   const emberMatRef = useRef<THREE.ShaderMaterial>(null);
 
-  const dustCount = isMobile ? 36 : 85;
-  const emberCount = isMobile ? 75 : 165;
+  const dustCount = isMobile ? 34 : 80;
+  const emberCount = isMobile ? 70 : 155;
 
   const dustGeo = useMemo(() => {
     const pos = new Float32Array(dustCount * 3);
@@ -137,7 +139,7 @@ const StudioSceneContent: React.FC<{
       const r3 = s3 - Math.floor(s3);
 
       pos[i * 3] = (r1 - 0.5) * 14.0;
-      pos[i * 3 + 1] = -0.6 + r2 * 5.2;
+      pos[i * 3 + 1] = -0.7 + r2 * 5.2;
       pos[i * 3 + 2] = -4.5 + r3 * 7.0;
       sizes[i] = 1.0 + r1 * 1.4;
       phases[i] = r2 * Math.PI * 2;
@@ -163,15 +165,15 @@ const StudioSceneContent: React.FC<{
       const r2 = s2 - Math.floor(s2);
       const r3 = s3 - Math.floor(s3);
 
-      pos[i * 3] = (r1 - 0.5) * 0.25;
-      pos[i * 3 + 1] = 0.55 + (r2 - 0.5) * 0.25;
-      pos[i * 3 + 2] = (r3 - 0.5) * 0.25;
+      pos[i * 3] = (r1 - 0.5) * 0.24;
+      pos[i * 3 + 1] = 0.55 + (r2 - 0.5) * 0.24;
+      pos[i * 3 + 2] = (r3 - 0.5) * 0.24;
 
       const angle = r1 * Math.PI * 2;
-      const speed = 0.65 + r2 * 1.4;
+      const speed = 0.62 + r2 * 1.3;
       vel[i * 3] = Math.cos(angle) * speed;
-      vel[i * 3 + 1] = (r3 - 0.35) * speed * 1.1;
-      vel[i * 3 + 2] = (r2 - 0.5) * 0.9;
+      vel[i * 3 + 1] = (r3 - 0.35) * speed;
+      vel[i * 3 + 2] = (r2 - 0.5) * 0.85;
 
       seed[i] = r1;
     }
@@ -215,116 +217,106 @@ const StudioSceneContent: React.FC<{
       dustMatRef.current.uniforms.uTime.value = reducedMotion ? 0.5 : t;
     }
 
-    const studioFade = smoothstep(0.15, 1.4, t);
-    const blueIntensity = studioFade * (1 - smoothstep(7.2, 8.0, t)) * 22;
-    if (blueRimLeftRef.current) blueRimLeftRef.current.intensity = blueIntensity;
-    if (blueRimRightRef.current) blueRimRightRef.current.intensity = blueIntensity * 0.9;
+    // Scene 1: Warm volumetric gold studio reveal
+    const studioFade = smoothstep(0.15, 1.3, t);
+    const goldBeamIntensity = studioFade * (1 - smoothstep(6.7, 7.6, t)) * 18;
+    if (goldRimLeftRef.current) goldRimLeftRef.current.intensity = goldBeamIntensity;
+    if (goldRimRightRef.current) goldRimRightRef.current.intensity = goldBeamIntensity * 0.85;
 
-    // Camera choreography (stationary under reducedMotion)
-    let camZ = reducedMotion ? 8.8 : 10.4 - smoothstep(0.0, 5.2, t) * 2.1;
-    if (!reducedMotion && t >= 7.0) {
-      camZ -= smoothstep(7.0, 8.0, t) * 4.8;
+    // Smooth cinematic camera push-in (stationary under reducedMotion)
+    let camZ = reducedMotion ? 8.8 : 10.2 - smoothstep(0.0, 5.0, t) * 2.0;
+    if (!reducedMotion && t >= 6.6) {
+      camZ -= smoothstep(6.6, 7.6, t) * 4.2;
     }
 
-    let shakeX = 0;
-    let shakeY = 0;
-    if (!reducedMotion && t >= 2.1 && t <= 2.68) {
-      const decay = 1 - (t - 2.1) / 0.58;
-      shakeX = Math.sin(t * 78) * 0.08 * decay * decay;
-      shakeY = Math.cos(t * 64) * 0.06 * decay * decay;
-    } else if (!reducedMotion && t >= 0.3 && t < 1.5) {
-      shakeY = Math.sin(t * 14) * 0.006;
-    }
-
-    state.camera.position.set(shakeX, 0.55 + shakeY, camZ);
+    state.camera.position.set(0, 0.55, camZ);
     state.camera.lookAt(0, 0.45, 0);
 
-    // Scene 2: Ignition Core
-    const igniteCharge = smoothstep(1.45, 2.15, t);
-    const igniteFade = 1 - smoothstep(2.45, 3.3, t);
+    // Scene 2: Golden Ignition Core
+    const igniteCharge = smoothstep(1.35, 1.98, t);
+    const igniteFade = 1 - smoothstep(2.3, 3.05, t);
     const corePulse = igniteCharge * igniteFade;
 
     if (coreMeshRef.current) {
-      const scale = 0.06 + igniteCharge * 0.42 + (t > 2.1 && t < 2.4 ? 0.38 : 0);
+      const scale = 0.06 + igniteCharge * 0.36 + (t > 1.95 && t < 2.25 ? 0.3 : 0);
       coreMeshRef.current.scale.setScalar(scale * Math.max(0.001, igniteFade));
-      coreMeshRef.current.visible = t >= 1.4 && t <= 3.35;
+      coreMeshRef.current.visible = t >= 1.3 && t <= 3.1;
     }
 
     let heartbeatGlow = 0;
-    if (t >= 3.0 && t <= 7.7) {
-      const pulseA = Math.exp(-Math.pow((t - 3.35) / 0.14, 2));
-      const pulseB = Math.exp(-Math.pow((t - 3.85) / 0.14, 2));
-      const pulseC = Math.exp(-Math.pow((t - 4.95) / 0.22, 2));
-      const pulseD = Math.exp(-Math.pow((t - 7.05) / 0.2, 2));
-      heartbeatGlow = 1.4 + (pulseA + pulseB + pulseC * 1.6 + pulseD * 1.8) * 2.4;
-      if (t >= 5.2 && t < 6.9) heartbeatGlow *= 0.58;
-      heartbeatGlow *= 1 - smoothstep(7.2, 7.85, t);
+    if (t >= 2.85 && t <= 7.45) {
+      const pulseA = Math.exp(-Math.pow((t - 3.22) / 0.14, 2));
+      const pulseB = Math.exp(-Math.pow((t - 3.72) / 0.14, 2));
+      const pulseC = Math.exp(-Math.pow((t - 4.78) / 0.22, 2));
+      const pulseD = Math.exp(-Math.pow((t - 6.62) / 0.2, 2));
+      heartbeatGlow = 1.2 + (pulseA + pulseB + pulseC * 1.45 + pulseD * 1.65) * 2.0;
+      if (t >= 5.0 && t < 6.45) heartbeatGlow *= 0.52;
+      heartbeatGlow *= 1 - smoothstep(6.8, 7.5, t);
     }
 
-    const activeRedEnergy = Math.max(corePulse, heartbeatGlow * 0.35);
+    const activeGoldEnergy = Math.max(corePulse, heartbeatGlow * 0.32);
 
     if (coreLightRef.current) {
-      coreLightRef.current.intensity = Math.max(corePulse * 32, heartbeatGlow * 14);
+      coreLightRef.current.intensity = Math.max(corePulse * 24, heartbeatGlow * 10);
     }
 
-    // Floor red radial reflection pool under core & ring
+    // Floor warm golden radial reflection pool
     if (floorPoolRef.current) {
-      floorPoolRef.current.visible = activeRedEnergy > 0.02;
+      floorPoolRef.current.visible = activeGoldEnergy > 0.02;
       const mat = floorPoolRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = Math.min(0.42, activeRedEnergy * 0.45);
-      floorPoolRef.current.scale.setScalar(1.2 + activeRedEnergy * 0.9);
+      mat.opacity = Math.min(0.32, activeGoldEnergy * 0.34);
+      floorPoolRef.current.scale.setScalar(1.25 + activeGoldEnergy * 0.85);
     }
 
-    // Shockwave rings
+    // Controlled golden shockwaves
     if (shockwaveRef.current && floorShockwaveRef.current) {
-      const wave1 = t >= 2.1 && t <= 3.15 ? (t - 2.1) / 1.05 : -1;
-      const wave2 = t >= 7.0 && t <= 7.85 ? (t - 7.0) / 0.85 : -1;
+      const wave1 = t >= 1.96 && t <= 2.95 ? (t - 1.96) / 0.99 : -1;
+      const wave2 = t >= 6.6 && t <= 7.45 ? (t - 6.6) / 0.85 : -1;
       const activeWave = wave2 >= 0 ? wave2 : wave1;
 
       if (activeWave >= 0) {
         shockwaveRef.current.visible = true;
         floorShockwaveRef.current.visible = true;
-        const s = 0.25 + activeWave * 5.6;
+        const s = 0.25 + activeWave * 5.2;
         shockwaveRef.current.scale.setScalar(s);
         floorShockwaveRef.current.scale.setScalar(s);
         (shockwaveRef.current.material as THREE.MeshBasicMaterial).opacity =
-          (1 - activeWave) * 0.88;
+          (1 - activeWave) * 0.72;
         (floorShockwaveRef.current.material as THREE.MeshBasicMaterial).opacity =
-          (1 - activeWave) * 0.55;
+          (1 - activeWave) * 0.42;
       } else {
         shockwaveRef.current.visible = false;
         floorShockwaveRef.current.visible = false;
       }
     }
 
-    // 3D Emissive Circular Ring & Floor Reflection Mesh
+    // Dual Metallic Champagne-Gold Circular Rings & Floor Reflection Sheen
     if (ringRef.current && outerRingRef.current && reflectedRingRef.current) {
-      const ringIn = smoothstep(4.1, 4.95, t);
-      const ringOut = 1 - smoothstep(7.15, 7.7, t);
+      const ringIn = smoothstep(3.9, 4.78, t);
+      const ringOut = 1 - smoothstep(6.75, 7.45, t);
       const visAlpha = ringIn * ringOut;
 
       ringRef.current.visible = visAlpha > 0.01;
       outerRingRef.current.visible = visAlpha > 0.01;
       reflectedRingRef.current.visible = visAlpha > 0.01;
 
-      const nameExpand = 1 + smoothstep(5.0, 5.6, t) * 0.14;
-      const finalPulse = 1 + Math.exp(-Math.pow((t - 7.05) / 0.16, 2)) * 0.12;
+      const nameExpand = 1 + smoothstep(4.78, 5.35, t) * 0.12;
+      const finalPulse = 1 + Math.exp(-Math.pow((t - 6.62) / 0.16, 2)) * 0.1;
       const dimBehindName =
-        1 - smoothstep(5.15, 5.65, t) * 0.58 + smoothstep(6.9, 7.08, t) * 0.45;
+        1 - smoothstep(4.95, 5.45, t) * 0.56 + smoothstep(6.48, 6.65, t) * 0.42;
 
       const s = nameExpand * finalPulse;
       ringRef.current.scale.setScalar(s);
-      ringRef.current.rotation.z = reducedMotion ? 0 : t * 0.28;
+      ringRef.current.rotation.z = reducedMotion ? 0 : t * 0.22;
 
       outerRingRef.current.scale.setScalar(s * 1.07);
-      outerRingRef.current.rotation.z = reducedMotion ? 0 : -t * 0.18;
+      outerRingRef.current.rotation.z = reducedMotion ? 0 : -t * 0.15;
 
-      // Foreshortened reflection shimmering directly atop the studio floor (y = -2.15)
       reflectedRingRef.current.scale.set(s, s * 0.42, 1);
-      reflectedRingRef.current.rotation.z = reducedMotion ? 0 : t * 0.28;
+      reflectedRingRef.current.rotation.z = reducedMotion ? 0 : t * 0.22;
 
       (ringRef.current.material as THREE.MeshBasicMaterial).opacity =
-        visAlpha * dimBehindName * 0.9;
+        visAlpha * dimBehindName * 0.85;
       (outerRingRef.current.material as THREE.MeshBasicMaterial).opacity =
         visAlpha * dimBehindName * 0.42;
       (reflectedRingRef.current.material as THREE.MeshBasicMaterial).opacity =
@@ -334,11 +326,11 @@ const StudioSceneContent: React.FC<{
     // GPU Ember Uniforms
     if (emberMatRef.current) {
       emberMatRef.current.uniforms.uBurstProgress.value =
-        !reducedMotion && t >= 2.1 && t <= 3.15 ? (t - 2.1) / 1.05 : 0;
+        !reducedMotion && t >= 1.96 && t <= 2.95 ? (t - 1.96) / 0.99 : 0;
       emberMatRef.current.uniforms.uConvergeProgress.value =
-        !reducedMotion && t >= 4.95 && t <= 5.55 ? (t - 4.95) / 0.6 : 0;
+        !reducedMotion && t >= 4.72 && t <= 5.35 ? (t - 4.72) / 0.63 : 0;
       emberMatRef.current.uniforms.uDissolveProgress.value =
-        !reducedMotion && t >= 7.1 && t <= 8.0 ? (t - 7.1) / 0.9 : 0;
+        !reducedMotion && t >= 6.68 && t <= 7.6 ? (t - 6.68) / 0.92 : 0;
     }
   });
 
@@ -347,47 +339,47 @@ const StudioSceneContent: React.FC<{
       <color attach="background" args={['#030303']} />
       <fog attach="fog" args={['#030303', 6, 22]} />
 
-      <ambientLight intensity={0.18} color="#1E3A8A" />
+      <ambientLight intensity={0.22} color="#C5A46D" />
 
-      {/* Cool blue edge rim spotlights */}
+      {/* Warm champagne-gold & bronze overhead studio lighting */}
       <spotLight
-        ref={blueRimLeftRef}
-        position={[-7.5, 4.2, -3.5]}
-        angle={0.58}
-        penumbra={0.9}
+        ref={goldRimLeftRef}
+        position={[-6.8, 5.2, -3.0]}
+        angle={0.56}
+        penumbra={0.92}
         intensity={0}
-        color="#2563EB"
+        color="#E6C98A"
       />
       <spotLight
-        ref={blueRimRightRef}
-        position={[7.5, 4.2, -3.5]}
-        angle={0.58}
-        penumbra={0.9}
+        ref={goldRimRightRef}
+        position={[6.8, 5.2, -3.0]}
+        angle={0.56}
+        penumbra={0.92}
         intensity={0}
-        color="#1D4ED8"
+        color="#C5A46D"
       />
 
-      {/* Red Energy Core Light */}
+      {/* Champagne-Gold Energy Core Light */}
       <pointLight
         ref={coreLightRef}
         position={[0, 0.65, 0.4]}
         intensity={0}
         distance={16}
         decay={1.6}
-        color="#FF1E2D"
+        color="#E6C98A"
       />
 
-      {/* Sleek Dark Reflective Obsidian Studio Floor */}
+      {/* Sleek Obsidian Reflective Studio Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.15, 0]}>
         <planeGeometry args={[42, 42]} />
         <meshStandardMaterial
-          color="#060609"
-          metalness={0.86}
-          roughness={0.28}
+          color="#070706"
+          metalness={0.9}
+          roughness={0.24}
         />
       </mesh>
 
-      {/* Floor Red Reflection Light Pool */}
+      {/* Floor Warm Gold Reflection Pool */}
       <mesh
         ref={floorPoolRef}
         rotation={[-Math.PI / 2, 0, 0]}
@@ -396,7 +388,7 @@ const StudioSceneContent: React.FC<{
       >
         <circleGeometry args={[3.2, 48]} />
         <meshBasicMaterial
-          color="#DC2626"
+          color="#C5A46D"
           transparent
           opacity={0}
           blending={THREE.AdditiveBlending}
@@ -404,7 +396,7 @@ const StudioSceneContent: React.FC<{
         />
       </mesh>
 
-      {/* Subtle Dust Motes */}
+      {/* Subtle Floating Golden Dust Motes */}
       <points geometry={dustGeo} frustumCulled={false}>
         <shaderMaterial
           ref={dustMatRef}
@@ -417,17 +409,17 @@ const StudioSceneContent: React.FC<{
         />
       </points>
 
-      {/* Ignition Core Orb */}
+      {/* Golden Ignition Core Orb */}
       <mesh ref={coreMeshRef} position={[0, 0.55, 0]} visible={false}>
-        <sphereGeometry args={[0.38, 24, 24]} />
-        <meshBasicMaterial color="#FF2A3B" transparent opacity={0.96} />
+        <sphereGeometry args={[0.35, 24, 24]} />
+        <meshBasicMaterial color="#F5E6C4" transparent opacity={0.95} />
       </mesh>
 
       {/* Shockwave Rings */}
       <mesh ref={shockwaveRef} position={[0, 0.55, 0]} visible={false}>
-        <ringGeometry args={[0.9, 1.0, 64]} />
+        <ringGeometry args={[0.91, 1.0, 64]} />
         <meshBasicMaterial
-          color="#FF3B4E"
+          color="#E6C98A"
           transparent
           opacity={0}
           side={THREE.DoubleSide}
@@ -441,9 +433,9 @@ const StudioSceneContent: React.FC<{
         rotation={[-Math.PI / 2, 0, 0]}
         visible={false}
       >
-        <ringGeometry args={[0.88, 1.02, 64]} />
+        <ringGeometry args={[0.89, 1.02, 64]} />
         <meshBasicMaterial
-          color="#DC2626"
+          color="#C5A46D"
           transparent
           opacity={0}
           side={THREE.DoubleSide}
@@ -452,11 +444,11 @@ const StudioSceneContent: React.FC<{
         />
       </mesh>
 
-      {/* 3D Emissive Circular Ring & Floor Reflection */}
+      {/* 3D Metallic Champagne-Gold Ring & Floor Reflection Sheen */}
       <mesh ref={ringRef} position={[0, 0.55, 0]} visible={false}>
-        <torusGeometry args={[1.72, 0.026, 16, isMobile ? 72 : 120]} />
+        <torusGeometry args={[1.72, 0.022, 16, isMobile ? 72 : 120]} />
         <meshBasicMaterial
-          color="#FF1E2D"
+          color="#E6C98A"
           transparent
           opacity={0}
           blending={THREE.AdditiveBlending}
@@ -464,9 +456,9 @@ const StudioSceneContent: React.FC<{
         />
       </mesh>
       <mesh ref={outerRingRef} position={[0, 0.55, -0.08]} visible={false}>
-        <torusGeometry args={[1.9, 0.01, 12, isMobile ? 64 : 100]} />
+        <torusGeometry args={[1.9, 0.009, 12, isMobile ? 64 : 100]} />
         <meshBasicMaterial
-          color="#C5A46D"
+          color="#A7834E"
           transparent
           opacity={0}
           blending={THREE.AdditiveBlending}
@@ -479,9 +471,9 @@ const StudioSceneContent: React.FC<{
         rotation={[Math.PI / 2, 0, 0]}
         visible={false}
       >
-        <torusGeometry args={[1.72, 0.055, 12, isMobile ? 64 : 96]} />
+        <torusGeometry args={[1.72, 0.048, 12, isMobile ? 64 : 96]} />
         <meshBasicMaterial
-          color="#DC2626"
+          color="#C5A46D"
           transparent
           opacity={0}
           blending={THREE.AdditiveBlending}
@@ -489,7 +481,7 @@ const StudioSceneContent: React.FC<{
         />
       </mesh>
 
-      {/* GPU Embers & Dissolve Particles */}
+      {/* GPU Champagne-Gold Sparks & Dissolve Embers */}
       <points geometry={emberGeo} frustumCulled={false}>
         <shaderMaterial
           ref={emberMatRef}
@@ -520,7 +512,7 @@ export const EnergyEffects: React.FC<EnergyEffectsProps> = ({
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
         <Canvas
           dpr={isMobile ? [1, 1.5] : [1, 2]}
-          camera={{ position: [0, 0.55, 10.4], fov: 44, near: 0.1, far: 45 }}
+          camera={{ position: [0, 0.55, 10.2], fov: 44, near: 0.1, far: 45 }}
           gl={{
             antialias: true,
             alpha: false,

@@ -19,9 +19,10 @@ const ContactScene = lazy(() =>
 
 interface ContactProps {
   capabilities: DeviceCapabilities;
+  deferScene?: boolean;
 }
 
-export const Contact: React.FC<ContactProps> = ({ capabilities }) => {
+export const Contact: React.FC<ContactProps> = ({ capabilities, deferScene = false }) => {
   const [form, setForm] = useState<ContactPayload>({
     name: '',
     email: '',
@@ -182,13 +183,15 @@ export const Contact: React.FC<ContactProps> = ({ capabilities }) => {
           </div>
 
           <div className="h-52 w-full sm:h-60">
-            <Suspense fallback={null}>
-              <ContactScene
-                isMobile={capabilities.isMobile}
-                reducedMotion={capabilities.prefersReducedMotion}
-                supportsWebGL={capabilities.supportsWebGL}
-              />
-            </Suspense>
+            {!deferScene && (
+              <Suspense fallback={null}>
+                <ContactScene
+                  isMobile={capabilities.isMobile}
+                  reducedMotion={capabilities.prefersReducedMotion}
+                  supportsWebGL={capabilities.supportsWebGL}
+                />
+              </Suspense>
+            )}
           </div>
         </motion.div>
 

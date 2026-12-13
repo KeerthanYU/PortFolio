@@ -33,8 +33,21 @@ export const App: React.FC = () => {
       return true;
     }
   });
+  const [introRevealingHome, setIntroRevealingHome] = useState<boolean>(() => !showIntro);
+
+  useEffect(() => {
+    if (!showIntro) {
+      document.documentElement.classList.remove('intro-pending');
+    }
+  }, [showIntro]);
+
+  const handleIntroTransitionStart = useCallback(() => {
+    setIntroRevealingHome(true);
+  }, []);
 
   const handleIntroComplete = useCallback(() => {
+    document.documentElement.classList.remove('intro-pending');
+    setIntroRevealingHome(true);
     setShowIntro(false);
   }, []);
 
@@ -85,51 +98,65 @@ export const App: React.FC = () => {
     setResumeOpen(true);
   }, []);
 
+  const deferHomeScenes = showIntro && !introRevealingHome;
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-[#080808] text-[#F5F1E8]">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-[3px] focus:bg-[#C5A46D] focus:px-4 focus:py-2 focus:text-xs focus:font-medium focus:text-[#080808]"
+        <div
+          data-testid="portfolio-shell"
+          aria-hidden={deferHomeScenes}
+          className={
+            introRevealingHome
+              ? 'opacity-100 transition-opacity duration-700'
+              : 'pointer-events-none invisible opacity-0'
+          }
         >
-          Skip to main content
-        </a>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-[3px] focus:bg-[#C5A46D] focus:px-4 focus:py-2 focus:text-xs focus:font-medium focus:text-[#080808]"
+          >
+            Skip to main content
+          </a>
 
-        <Navbar
-          scrolled={scrolled}
-          activeSection={activeSection}
-          scrollProgress={progress}
-          onNavigate={handleNavigate}
-        />
-
-        <main id="main-content">
-          <Hero
-            capabilities={capabilities}
+          <Navbar
+            scrolled={scrolled}
+            activeSection={activeSection}
             scrollProgress={progress}
-            onExploreProjects={() => handleNavigate('projects')}
-            onOpenResume={handleOpenResume}
+            onNavigate={handleNavigate}
           />
-          <About />
-          <Experience />
-          <Skills />
-          <Projects />
-          <GitHub />
-          <LeetCode />
-          <Contact capabilities={capabilities} />
-        </main>
 
-        <Footer onNavigate={handleNavigate} />
+          <main id="main-content">
+            <Hero
+              capabilities={capabilities}
+              scrollProgress={progress}
+              deferScene={deferHomeScenes}
+              onExploreProjects={() => handleNavigate('projects')}
+              onOpenResume={handleOpenResume}
+            />
+            <About />
+            <Experience />
+            <Skills />
+            <Projects />
+            <GitHub />
+            <LeetCode />
+            <Contact capabilities={capabilities} deferScene={deferHomeScenes} />
+          </main>
 
-        <BackToTop visible={scrolled} onClick={() => handleNavigate('home')} />
+          <Footer onNavigate={handleNavigate} />
 
-        <ResumeModal
-          open={resumeOpen}
-          onClose={() => setResumeOpen(false)}
-        />
+          <BackToTop visible={scrolled} onClick={() => handleNavigate('home')} />
+
+          <ResumeModal
+            open={resumeOpen}
+            onClose={() => setResumeOpen(false)}
+          />
+        </div>
 
         {showIntro && (
           <PortfolioIntro
             capabilities={capabilities}
+            onTransitionStart={handleIntroTransitionStart}
             onComplete={handleIntroComplete}
           />
         )}

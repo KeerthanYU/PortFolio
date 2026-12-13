@@ -48,6 +48,12 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  html.intro-pending,
+  html.intro-pending body {
+    background-color: #030303;
+    overflow: hidden;
+  }
+
   section[id] {
     scroll-margin-top: 96px;
   }
