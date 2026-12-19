@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import {
   projectsData,
   type ProjectCategoryFilter,
@@ -8,6 +8,8 @@ import {
 } from '@/data/projects';
 import { SectionWrapper } from '@/components/layout/SectionWrapper';
 import { SectionHeading } from '@/components/ui/SectionHeading';
+import { SolarGridPreview } from '@/components/projects/SolarGridPreview';
+import { ProjectCaseStudyModal } from '@/components/projects/ProjectCaseStudyModal';
 
 const FILTERS: ProjectCategoryFilter[] = [
   'All',
@@ -26,9 +28,27 @@ const NEURO_STATE_TEXT: Record<NeuroState, string> = {
   RECONNECTING: 'text-[#F5F1E8] border-[#F5F1E8]',
 };
 
-const ProjectLinks: React.FC<{ project: ProjectItem }> = ({ project }) => (
+const ProjectLinks: React.FC<{
+  project: ProjectItem;
+  onViewCaseStudy?: () => void;
+}> = ({ project, onViewCaseStudy }) => (
   <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(245,241,232,0.1)] pt-4">
-    <div className="flex flex-wrap items-center gap-6 text-[13px]">
+    <div className="flex flex-wrap items-center gap-4 text-[13px] sm:gap-5">
+      {project.caseStudy && onViewCaseStudy && (
+        <button
+          type="button"
+          data-testid={`view-case-study-${project.id}`}
+          onClick={onViewCaseStudy}
+          className="group/cs inline-flex items-center gap-2 rounded-[4px] border border-[#C5A46D] bg-[#C5A46D]/12 px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#F5F1E8] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C66B38] hover:bg-[#C66B38] hover:text-[#F5F1E8]"
+        >
+          <span>View Case Study</span>
+          <ArrowRight
+            size={13}
+            className="text-[#C5A46D] transition-transform duration-200 group-hover/cs:translate-x-0.5 group-hover/cs:text-[#F5F1E8]"
+          />
+        </button>
+      )}
+
       {project.githubUrl ? (
         <a
           href={project.githubUrl}
@@ -68,8 +88,15 @@ const ProjectLinks: React.FC<{ project: ProjectItem }> = ({ project }) => (
   </div>
 );
 
-const ProjectEditorialPlate: React.FC<{ project: ProjectItem }> = ({ project }) => {
+const ProjectEditorialPlate: React.FC<{
+  project: ProjectItem;
+  onOpenCaseStudy?: () => void;
+}> = ({ project, onOpenCaseStudy }) => {
   const [neuroState, setNeuroState] = useState<NeuroState>('ONLINE');
+
+  if (project.visualVariant === 'solargrid') {
+    return <SolarGridPreview onOpenCaseStudy={onOpenCaseStudy} />;
+  }
 
   if (project.visualVariant === 'neuroguard') {
     return (
@@ -185,18 +212,15 @@ const ProjectEditorialPlate: React.FC<{ project: ProjectItem }> = ({ project }) 
 
 export const Projects: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState<ProjectCategoryFilter>('All');
+  const [activeCaseStudyProject, setActiveCaseStudyProject] = useState<ProjectItem | null>(null);
 
   const filtered =
     activeFilter === 'All'
       ? projectsData
       : projectsData.filter((p) => p.filterGroup === activeFilter);
 
-  const showcaseProjects = filtered.filter(
-    (p) => p.id === 'neuroguard' || p.id === 'prepmate-ai'
-  );
-  const editorialGridProjects = filtered.filter(
-    (p) => p.id !== 'neuroguard' && p.id !== 'prepmate-ai'
-  );
+  const showcaseProjects = filtered.filter((p) => Boolean(p.featured));
+  const editorialGridProjects = filtered.filter((p) => !p.featured);
 
   return (
     <SectionWrapper id="projects" atmosphere="black">
@@ -237,18 +261,19 @@ export const Projects: React.FC = () => {
             return (
               <motion.article
                 key={project.id}
+                data-testid={`project-card-${project.id}`}
                 initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.6 }}
-                className={`group grid grid-cols-1 gap-8 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-12 ${
+                className={`group grid grid-cols-1 gap-8 border-l-2 border-transparent px-4 py-12 transition-colors duration-300 hover:border-l-[#C5A46D] sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-12 ${
                   idx % 2 === 1 ? 'bg-[#101010]' : 'bg-[#080808]'
                 }`}
               >
                 <div
                   className={`lg:col-span-7 ${reverseDesktop ? 'lg:order-2' : ''}`}
                 >
-                  <div className="flex items-center gap-3 font-mono text-xs">
+                  <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
                     <span className="font-serif text-2xl italic text-[#C5A46D] transition-colors duration-300 group-hover:text-[#C66B38]">
                       {project.index}
                     </span>
@@ -256,6 +281,14 @@ export const Projects: React.FC = () => {
                     <span className="uppercase tracking-[0.14em] text-[#A7A29A]">
                       {project.category}
                     </span>
+                    {project.domainBadge && (
+                      <>
+                        <span className="text-[#77736C]">·</span>
+                        <span className="text-[11px] text-[#77736C]">
+                          {project.domainBadge}
+                        </span>
+                      </>
+                    )}
                   </div>
 
                   <h3 className="mt-3 font-display text-[1.75rem] font-medium leading-[1.12] tracking-[-0.02em] text-[#F5F1E8] sm:text-[2.25rem] lg:text-[2.5rem]">
@@ -281,17 +314,36 @@ export const Projects: React.FC = () => {
                     ))}
                   </ul>
 
-                  <p className="mt-5 font-mono text-[11px] text-[#77736C]">
-                    {project.stack.join(' · ')}
-                  </p>
+                  {project.caseStudy ? (
+                    <div className="mt-5 flex flex-wrap gap-1.5">
+                      {project.stack.map((tech) => (
+                        <span
+                          key={tech}
+                          className="rounded-[3px] border border-[rgba(245,241,232,0.12)] bg-[#141414] px-2.5 py-1 font-mono text-[10px] text-[#B8B3AA] transition-colors duration-200 group-hover:border-[rgba(197,164,109,0.28)] group-hover:text-[#F5F1E8]"
+                        >
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-5 font-mono text-[11px] text-[#77736C]">
+                      {project.stack.join(' · ')}
+                    </p>
+                  )}
 
-                  <ProjectLinks project={project} />
+                  <ProjectLinks
+                    project={project}
+                    onViewCaseStudy={() => setActiveCaseStudyProject(project)}
+                  />
                 </div>
 
                 <div
                   className={`lg:col-span-5 ${reverseDesktop ? 'lg:order-1' : ''}`}
                 >
-                  <ProjectEditorialPlate project={project} />
+                  <ProjectEditorialPlate
+                    project={project}
+                    onOpenCaseStudy={() => setActiveCaseStudyProject(project)}
+                  />
                 </div>
               </motion.article>
             );
@@ -349,7 +401,10 @@ export const Projects: React.FC = () => {
                   {project.description}
                 </p>
 
-                <ProjectEditorialPlate project={project} />
+                <ProjectEditorialPlate
+                  project={project}
+                  onOpenCaseStudy={() => setActiveCaseStudyProject(project)}
+                />
 
                 <ul className="mt-4 space-y-1.5">
                   {project.implementationHighlights.map((highlight) => (
@@ -368,12 +423,20 @@ export const Projects: React.FC = () => {
                 <p className="font-mono text-[11px] text-[#77736C]">
                   {project.stack.join(' · ')}
                 </p>
-                <ProjectLinks project={project} />
+                <ProjectLinks
+                  project={project}
+                  onViewCaseStudy={() => setActiveCaseStudyProject(project)}
+                />
               </div>
             </motion.article>
           ))}
         </div>
       )}
+
+      <ProjectCaseStudyModal
+        project={activeCaseStudyProject}
+        onClose={() => setActiveCaseStudyProject(null)}
+      />
     </SectionWrapper>
   );
 };
